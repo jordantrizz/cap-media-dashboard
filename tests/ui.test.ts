@@ -150,4 +150,18 @@ describe("dashboard UI", () => {
     const html = await (await app.request("/")).text();
     expect(html).not.toContain("MEDIA_SERVER_WEBHOOK_SECRET");
   });
+
+  test("README and changelog document setup, security, screenshot, and phase-2 stubs", async () => {
+    const readme = await Bun.file("README.md").text();
+    expect(readme).toContain("## Setup");
+    expect(readme).toContain("## Security");
+    expect(readme).toContain("## Import progress");
+    expect(readme).toContain("docs/dashboard.png");
+    expect(readme).toContain("not implemented");
+    expect(readme).toContain("bun test");
+    const changelog = await Bun.file("CHANGELOG.md").text();
+    expect(changelog).toContain("[Unreleased]");
+    const screenshot = await Bun.file("docs/dashboard.png").arrayBuffer();
+    expect(screenshot.byteLength).toBeGreaterThan(1000);
+  });
 });

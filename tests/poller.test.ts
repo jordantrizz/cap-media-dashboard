@@ -103,6 +103,20 @@ describe("pollOnce", () => {
     expect(outcome.reason).toContain("invalid JSON");
   });
 
+  test("treats a draining health 503 response as reachable and draining", async () => {
+    const db = openDatabase(":memory:");
+    const drainingHealth = clone(healthFixture);
+    drainingHealth.status = "draining";
+    const fetchImpl = (async (input: string | URL | Request) => {
+      if (String(input).endsWith("/health")) return Response.json(drainingHealth, { status: 503 });
+      return Response.json(videoFixture);
+    }) as typeof fetch;
+    const outcome = await pollOnce({ db, config, fetchImpl, now: () => 1000 });
+    expect(outcome.ok).toBe(true);
+    expect(getLatestSnapshot(db)?.status).toBe("draining");
+    expect(listEvents(db).some((e) => e.kind === "unreachable")).toBe(false);
+  });
+
   test("detects restart from process uptime decrease or instance/pid change", async () => {
     const db = openDatabase(":memory:");
     const state = createPollerState();

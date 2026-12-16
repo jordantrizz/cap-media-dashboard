@@ -44,6 +44,16 @@ async function fetchJsonEndpoint(
   }
 
   if (!response.ok) {
+    if (response.status === 503 && label === "health") {
+      try {
+        const data = await response.json();
+        if (data && typeof data === "object" && (data as { status?: unknown }).status === "draining") {
+          return { ok: true, data };
+        }
+      } catch {
+        // Fall through to the HTTP error below.
+      }
+    }
     return { ok: false, reason: `${label} returned HTTP ${response.status}` };
   }
 

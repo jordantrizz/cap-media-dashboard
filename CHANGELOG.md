@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is based on Keep a Changelog, and versions follow semantic versioning.
+
+## [Unreleased]
+
+### Added
+
+- Bun + TypeScript + Hono dashboard scaffold with validated environment configuration and container deployment files (Dockerfile, Compose file, `.env.example`).
+- SQLite storage for snapshots, jobs, events, and settings with retention pruning.
+- Defensive media server poller with timeout handling, auth header, restart/unreachable/recovery/throttling/stalled/error events, and fixture-based tests.
+- JSON API endpoints: `/api/now`, `/api/history`, `/api/jobs`, `/api/stats`, `/api/events`, and `/healthz`.
+- Single-page dashboard with capacity cards, active jobs and stalling highlights, import summary, Chart.js history charts, and recent events.
+- Import progress tracking with `IMPORT_TOTAL`, UI form for total and start time, persisted settings, and ETA based on recent throughput.
+- Draining (HTTP 503) health response handling.
+
+### Fixed
+
+- Treat the media server's draining health response as reachable instead of unreachable.
