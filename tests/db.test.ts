@@ -1,0 +1,179 @@
+import { describe, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { rmSync } from "node:fs";
+import {
+  deleteSetting,
+  getLatestSnapshot,
+  getSetting,
+  getSnapshotsBetween,
+  insertEvent,
+  insertSnapshot,
+  listEvents,
+  markMissingJobsUnknown,
+  openDatabase,
+  pruneOldData,
+  setSetting,
+  upsertJob,
+  type SnapshotRecord,
+} from "../src/db";
+
+function makeSnapshot(ts: number, overrides: Partial<SnapshotRecord> = {}): SnapshotRecord {
+  return {
+    ts,
+    instance_id: "instance-1",
+    pid: 100,
+    process_uptime_s: 50,
+    status: "ok",
+    active_jobs: 1,
+    jobs_in_memory: 2,
+    slots_active: 1,
+    slots_max: 2,
+    slots_effective_max: 2,
+    can_accept: 1,
+    cpu_pressure: 0.1,
+    memory_pressure: 0.2,
+    load_1m: 0.5,
+    rss_mb: 64,
+    container_mem_mb: 128,
+    container_mem_limit_mb: 1024,
+    throttle_reason: null,
+    totals_created: 3,
+    totals_completed: 1,
+    totals_errored: 0,
+    totals_cancelled: 0,
+    totals_expired: 0,
+    ...overrides,
+  };
+}
+
+describe("database storage", () => {
+  test("creates schema and stores snapshots", () => {
+    const db = openDatabase(":memory:");
+    const tables = db
+      .query("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+      .all() as { name: string }[];
+    expect(tables.map((t) => t.name)).toEqual(["events", "jobs", "settings", "snapshots"]);
+
+    insertSnapshot(db, makeSnapshot(1000));
+    insertSnapshot(db, makeSnapshot(2000, { active_jobs: 3 }));
+    expect(getLatestSnapshot(db)?.ts).toBe(2000);
+    expect(getLatestSnapshot(db)?.active_jobs).toBe(3);
+    expect(getSnapshotsBetween(db, 1000, 2000).map((s) => s.ts)).toEqual([1000, 2000]);
+  });
+
+  test("upserts jobs, preserves first_seen, and sets terminal phase once", () => {
+    const db = openDatabase(":memory:");
+    upsertJob(
+      db,
+      {
+        job_id: "job-1",
+        video_id: "video-1",
+        instance_id: "instance-1",
+        created_at: 100,
+        updated_at: 200,
+        phase: "transcoding",
+        progress: 10,
+      },
+      1000,
+    );
+    const first = db.query("SELECT * FROM jobs WHERE job_id = 'job-1'").get() as any;
+    expect(first.first_seen).toBe(1000);
+    expect(first.last_seen).toBe(1000);
+    expect(first.final_phase).toBeNull();
+
+    upsertJob(
+      db,
+      { job_id: "job-1", progress: 50, updated_at: 300, phase: "transcoding" },
+      2000,
+    );
+    const second = db.query("SELECT * FROM jobs WHERE job_id = 'job-1'").get() as any;
+    expect(second.first_seen).toBe(1000);
+    expect(second.last_seen).toBe(2000);
+    expect(second.progress).toBe(50);
+
+    upsertJob(
+      db,
+      { job_id: "job-1", phase: "complete", progress: 100, updated_at: 400 },
+      3000,
+    );
+    const finished = db.query("SELECT * FROM jobs WHERE job_id = 'job-1'").get() as any;
+    expect(finished.final_phase).toBe("complete");
+    expect(finished.finished_at).toBe(400);
+
+    upsertJob(
+      db,
+      { job_id: "job-1", phase: "error", updated_at: 500 },
+      4000,
+    );
+    const sticky = db.query("SELECT * FROM jobs WHERE job_id = 'job-1'").get() as any;
+    expect(sticky.final_phase).toBe("complete");
+    expect(sticky.finished_at).toBe(400);
+  });
+
+  test("marks jobs unknown after two successful missing polls", () => {
+    const db = openDatabase(":memory:");
+    insertSnapshot(db, makeSnapshot(1000));
+    upsertJob(db, { job_id: "job-a", phase: "processing" }, 1000);
+
+    insertSnapshot(db, makeSnapshot(2000));
+    expect(markMissingJobsUnknown(db)).toBe(0);
+
+    insertSnapshot(db, makeSnapshot(3000, { status: "unreachable" }));
+    expect(markMissingJobsUnknown(db)).toBe(0);
+
+    insertSnapshot(db, makeSnapshot(4000));
+    expect(markMissingJobsUnknown(db)).toBe(1);
+    const job = db.query("SELECT * FROM jobs WHERE job_id = 'job-a'").get() as any;
+    expect(job.final_phase).toBe("unknown");
+    expect(job.finished_at).toBe(1000);
+  });
+
+  test("stores and lists events with limit", () => {
+    const db = openDatabase(":memory:");
+    insertEvent(db, { ts: 1000, kind: "restart", detail: "first" });
+    insertEvent(db, { ts: 2000, kind: "unreachable", detail: "second" });
+    insertEvent(db, { ts: 3000, kind: "recovered", detail: null });
+    expect(listEvents(db, 2).map((e) => e.kind)).toEqual(["recovered", "unreachable"]);
+    expect(listEvents(db, 50)).toHaveLength(3);
+  });
+
+  test("prunes old snapshots, jobs, and events", () => {
+    const db = openDatabase(":memory:");
+    insertSnapshot(db, makeSnapshot(1000));
+    insertSnapshot(db, makeSnapshot(5000));
+    insertEvent(db, { ts: 1000, kind: "restart", detail: null });
+    insertEvent(db, { ts: 5000, kind: "restart", detail: null });
+    upsertJob(db, { job_id: "old", phase: "processing" }, 1000);
+    upsertJob(db, { job_id: "new", phase: "processing" }, 5000);
+
+    const result = pruneOldData(db, 3000);
+    expect(result).toEqual({ snapshots: 1, events: 1, jobs: 1 });
+    expect((db.query("SELECT COUNT(*) AS n FROM snapshots").get() as any).n).toBe(1);
+    expect((db.query("SELECT COUNT(*) AS n FROM events").get() as any).n).toBe(1);
+    expect((db.query("SELECT COUNT(*) AS n FROM jobs").get() as any).n).toBe(1);
+  });
+
+  test("gets, sets, and deletes settings", () => {
+    const db = openDatabase(":memory:");
+    expect(getSetting(db, "importTotal")).toBeNull();
+    setSetting(db, "importTotal", "100");
+    expect(getSetting(db, "importTotal")).toBe("100");
+    setSetting(db, "importTotal", "200");
+    expect(getSetting(db, "importTotal")).toBe("200");
+    deleteSetting(db, "importTotal");
+    expect(getSetting(db, "importTotal")).toBeNull();
+  });
+
+  test("openDatabase creates a file database and parent directory", () => {
+    const dir = `/tmp/cap-media-dashboard-test-${Date.now()}`;
+    const path = `${dir}/nested/dashboard.db`;
+    const db = openDatabase(path);
+    insertSnapshot(db, makeSnapshot(1000));
+    expect(getLatestSnapshot(db)?.ts).toBe(1000);
+    db.close();
+    const reopened = new Database(path);
+    expect((reopened.query("SELECT COUNT(*) AS n FROM snapshots").get() as any).n).toBe(1);
+    reopened.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+});
