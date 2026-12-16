@@ -8,7 +8,7 @@ if (import.meta.main) {
     const config = loadConfig();
     const db = openDatabase(config.databasePath);
     const poller = createPoller({ db, config });
-    const app = createApp({ db, getPollerState: () => poller.state });
+    const app = createApp({ db, getPollerState: () => poller.state, importTotal: config.importTotal });
     poller.start();
     Bun.serve({ port: config.port, fetch: app.fetch });
     console.log(`cap-media-dashboard listening on port ${config.port}`);

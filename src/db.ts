@@ -293,3 +293,54 @@ export function setSetting(db: Database, key: string, value: string): void {
 export function deleteSetting(db: Database, key: string): void {
   db.prepare("DELETE FROM settings WHERE key = ?").run(key);
 }
+
+export interface ImportConfig {
+  total: number | null;
+  startedAt: number | null;
+}
+
+const IMPORT_TOTAL_KEY = "import_total";
+const IMPORT_STARTED_AT_KEY = "import_started_at";
+
+function parseStoredPositiveInt(value: string | null): number | null {
+  if (value === null) return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+function parseStoredTimestamp(value: string | null): number | null {
+  if (value === null) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
+}
+
+export function getImportConfig(db: Database): ImportConfig {
+  return {
+    total: parseStoredPositiveInt(getSetting(db, IMPORT_TOTAL_KEY)),
+    startedAt: parseStoredTimestamp(getSetting(db, IMPORT_STARTED_AT_KEY)),
+  };
+}
+
+export function saveImportConfig(db: Database, total: number, startedAt: number): void {
+  if (!Number.isInteger(total) || total <= 0) {
+    throw new Error("total must be a positive integer");
+  }
+  if (!Number.isFinite(startedAt) || startedAt <= 0) {
+    throw new Error("startedAt must be a positive timestamp");
+  }
+  setSetting(db, IMPORT_TOTAL_KEY, String(total));
+  setSetting(db, IMPORT_STARTED_AT_KEY, String(Math.trunc(startedAt)));
+}
+
+export function clearImportConfig(db: Database): void {
+  deleteSetting(db, IMPORT_TOTAL_KEY);
+  deleteSetting(db, IMPORT_STARTED_AT_KEY);
+}
+
+export function seedImportConfig(db: Database, envTotal: number | undefined, now: number): void {
+  if (envTotal === undefined) return;
+  if (!Number.isInteger(envTotal) || envTotal <= 0) return;
+  const existing = getImportConfig(db);
+  if (existing.total !== null) return;
+  saveImportConfig(db, envTotal, existing.startedAt ?? now);
+}

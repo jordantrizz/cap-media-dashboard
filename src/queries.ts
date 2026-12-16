@@ -1,5 +1,5 @@
 import type { Database, EventRecord, JobRecord, SnapshotRecord } from "./db";
-import { getLatestSnapshot, getSnapshotsBetween, listEvents } from "./db";
+import { getImportConfig, getLatestSnapshot, getSnapshotsBetween, listEvents } from "./db";
 import type { PollerState } from "./poller";
 
 export type RangeKey = "1h" | "6h" | "24h" | "7d";
@@ -306,7 +306,18 @@ export function listJobs(db: Database, options: JobListOptions = {}): JobListRes
   };
 }
 
-export interface StatsResponse {
+export interface ImportStats {
+  importTotal: number | null;
+  importStartedAt: number | null;
+  importCompleted: number;
+  importRemaining: number | null;
+  importPercent: number | null;
+  recentCompletedPerHour: number;
+  etaSeconds: number | null;
+  etaAt: number | null;
+}
+
+export interface StatsResponse extends ImportStats {
   range: RangeKey;
   from: number;
   to: number;
@@ -318,6 +329,55 @@ export interface StatsResponse {
   averageDurationMs: number | null;
   p95DurationMs: number | null;
   completedToday: number;
+}
+
+export function getImportStats(db: Database, now: number): ImportStats {
+  const config = getImportConfig(db);
+  const hourAgo = now - 60 * 60 * 1000;
+  const recentRow = db
+    .query(
+      "SELECT COUNT(*) AS n FROM jobs WHERE final_phase = 'complete' AND finished_at IS NOT NULL AND finished_at >= ? AND finished_at <= ?",
+    )
+    .get(hourAgo, now) as { n: number };
+  const recentCompletedPerHour = recentRow.n;
+
+  if (config.total === null) {
+    return {
+      importTotal: null,
+      importStartedAt: config.startedAt,
+      importCompleted: 0,
+      importRemaining: null,
+      importPercent: null,
+      recentCompletedPerHour,
+      etaSeconds: null,
+      etaAt: null,
+    };
+  }
+
+  const start = config.startedAt ?? startOfLocalDay(now);
+  const completedRow = db
+    .query(
+      "SELECT COUNT(*) AS n FROM jobs WHERE final_phase = 'complete' AND finished_at IS NOT NULL AND finished_at >= ? AND finished_at <= ?",
+    )
+    .get(start, now) as { n: number };
+  const importCompleted = completedRow.n;
+  const importRemaining = Math.max(0, config.total - importCompleted);
+  const importPercent = Math.min(100, (importCompleted / config.total) * 100);
+  let etaSeconds: number | null = null;
+  if (importRemaining === 0) etaSeconds = 0;
+  else if (recentCompletedPerHour > 0) etaSeconds = Math.ceil((importRemaining / recentCompletedPerHour) * 3600);
+  const etaAt = etaSeconds === null ? null : now + etaSeconds * 1000;
+
+  return {
+    importTotal: config.total,
+    importStartedAt: config.startedAt,
+    importCompleted,
+    importRemaining,
+    importPercent,
+    recentCompletedPerHour,
+    etaSeconds,
+    etaAt,
+  };
 }
 
 function percentile(sorted: number[], p: number): number | null {
@@ -375,6 +435,7 @@ export function getStats(db: Database, range: RangeKey, now: number): StatsRespo
     averageDurationMs,
     p95DurationMs,
     completedToday: todayRow.n,
+    ...getImportStats(db, now),
   };
 }
 
