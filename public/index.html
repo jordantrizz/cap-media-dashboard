@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cap Media Dashboard</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1>Cap Media Dashboard</h1>
+      <span id="status-badge" class="badge status-waiting">waiting</span>
+    </div>
+    <div class="topbar-meta">
+      <span>Uptime: <strong id="instance-uptime">—</strong></span>
+      <span>Last poll: <strong id="last-poll">—</strong></span>
+    </div>
+  </header>
+
+  <div id="restart-warning" class="warning-banner hidden" role="status"></div>
+  <div id="error-banner" class="warning-banner error hidden" role="alert"></div>
+
+  <main>
+    <section aria-labelledby="capacity-heading">
+      <h2 id="capacity-heading">Capacity</h2>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Video slots</h3>
+          <p class="metric"><span id="slots-active">—</span> / <span id="slots-effective-max">—</span></p>
+          <p class="muted">configured max: <span id="slots-configured-max">—</span></p>
+        </article>
+        <article class="card">
+          <h3>Throttle reason</h3>
+          <p class="metric small" id="throttle-reason">—</p>
+          <p class="muted">Server state: <span id="server-status-text">—</span></p>
+        </article>
+        <article class="card">
+          <h3>CPU pressure</h3>
+          <p class="metric" id="cpu-pressure">—</p>
+          <p class="muted">load 1m: <span id="load-1m">—</span></p>
+        </article>
+        <article class="card">
+          <h3>Memory pressure</h3>
+          <p class="metric" id="memory-pressure">—</p>
+          <p class="muted">RSS: <span id="rss-mb">—</span></p>
+        </article>
+        <article class="card">
+          <h3>Container memory</h3>
+          <p class="metric small" id="container-memory">—</p>
+          <p class="muted">vs. limit</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="jobs-heading">
+      <h2 id="jobs-heading">Active jobs</h2>
+      <div class="table-wrap">
+        <table id="active-jobs-table">
+          <thead>
+            <tr>
+              <th>Video ID</th>
+              <th>Phase</th>
+              <th>Progress</th>
+              <th>Age</th>
+              <th>Since update</th>
+              <th>Error</th>
+            </tr>
+          </thead>
+          <tbody id="active-jobs-body">
+            <tr><td colspan="6" class="muted">No active jobs.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="import-heading">
+      <h2 id="import-heading">Import</h2>
+      <div class="card-grid" id="import-panel">
+        <article class="card">
+          <h3>Completed (last hour)</h3>
+          <p class="metric" id="completed-last-hour">—</p>
+        </article>
+        <article class="card">
+          <h3>Completed today</h3>
+          <p class="metric" id="completed-today">—</p>
+        </article>
+        <article class="card">
+          <h3>Error rate</h3>
+          <p class="metric" id="error-rate">—</p>
+        </article>
+        <article class="card">
+          <h3>ETA</h3>
+          <p class="metric small" id="eta-display">—</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="charts-heading">
+      <h2 id="charts-heading">Charts</h2>
+      <div class="charts-grid">
+        <article class="card chart-card">
+          <h3>Active jobs and slots</h3>
+          <div class="chart-box"><canvas id="chart-jobs-slots" aria-label="Active jobs and slots over time"></canvas></div>
+        </article>
+        <article class="card chart-card">
+          <h3>Completed per hour</h3>
+          <div class="chart-box"><canvas id="chart-completed" aria-label="Completed jobs over time"></canvas></div>
+        </article>
+        <article class="card chart-card">
+          <h3>CPU and memory pressure</h3>
+          <div class="chart-box"><canvas id="chart-pressure" aria-label="CPU and memory pressure over time"></canvas></div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="events-heading">
+      <h2 id="events-heading">Recent errors and events</h2>
+      <ul id="events-list" class="events-list">
+        <li class="muted">No events recorded.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="/assets/chart.umd.min.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

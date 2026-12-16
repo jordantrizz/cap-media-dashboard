@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { join } from "node:path";
 import type { Database } from "./db";
 import { listEvents } from "./db";
 import type { PollerState } from "./poller";
@@ -23,10 +24,25 @@ export interface AppDeps {
   publicDir?: string;
 }
 
+const DEFAULT_PUBLIC_DIR = join(import.meta.dir, "..", "public");
+
 export function createApp(deps: AppDeps): Hono {
   const app = new Hono();
   const now = deps.now ?? (() => Date.now());
   const pollerState = () => deps.getPollerState?.() ?? null;
+  const publicDir = deps.publicDir ?? DEFAULT_PUBLIC_DIR;
+
+  const asset = (relativePath: string, contentType: string) => async (c: any) => {
+    const file = Bun.file(join(publicDir, relativePath));
+    if (!(await file.exists())) return c.text("Not found", 404);
+    return c.body(await file.text(), 200, { "content-type": contentType });
+  };
+
+  app.get("/", asset("index.html", "text/html; charset=utf-8"));
+  app.get("/index.html", asset("index.html", "text/html; charset=utf-8"));
+  app.get("/assets/styles.css", asset("styles.css", "text/css; charset=utf-8"));
+  app.get("/assets/app.js", asset("app.js", "application/javascript; charset=utf-8"));
+  app.get("/assets/chart.umd.min.js", asset("vendor/chart.umd.min.js", "application/javascript; charset=utf-8"));
 
   app.get("/healthz", (c) => {
     const state = pollerState();
