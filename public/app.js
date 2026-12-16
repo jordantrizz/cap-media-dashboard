@@ -7,6 +7,7 @@ function escapeHtml(value) {
 
   const REFRESH_MS = 5000;
   const $ = (id) => document.getElementById(id);
+  const charts = {};
 
   function formatNumber(value, digits = 0) {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
@@ -152,6 +153,93 @@ function escapeHtml(value) {
     }).join("");
   }
 
+  function toPercent(value) {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) return null;
+    const n = Number(value);
+    return n <= 1 ? n * 100 : n;
+  }
+
+  function chartTime(ts) {
+    const date = new Date(Number(ts));
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function upsertChart(canvasId, config) {
+    const ChartCtor = window.Chart;
+    if (!ChartCtor) return;
+    const canvas = $(canvasId);
+    if (!canvas) return;
+    if (charts[canvasId]) {
+      charts[canvasId].data = config.data;
+      charts[canvasId].update("none");
+    } else {
+      charts[canvasId] = new ChartCtor(canvas, config);
+    }
+  }
+
+  function baseChartConfig(labels, datasets, unit) {
+    return {
+      type: "line",
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { labels: { boxWidth: 12 } },
+        },
+        scales: {
+          x: { ticks: { maxTicksLimit: 8 } },
+          y: { beginAtZero: true, title: { display: Boolean(unit), text: unit || "" } },
+        },
+      },
+    };
+  }
+
+  function renderCharts(history, completedHistory) {
+    const points = history && Array.isArray(history.points) ? history.points : [];
+    const labels = points.map((p) => chartTime(p.ts));
+    upsertChart(
+      "chart-jobs-slots",
+      baseChartConfig(
+        labels,
+        [
+          { label: "Active jobs", data: points.map((p) => p.activeJobs), borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.2 },
+          { label: "Slots active", data: points.map((p) => p.slotsActive), borderColor: "#15803d", backgroundColor: "#15803d", tension: 0.2 },
+          { label: "Slots effective max", data: points.map((p) => p.slotsEffectiveMax), borderColor: "#7c3aed", backgroundColor: "#7c3aed", tension: 0.2 },
+        ],
+        "count",
+      ),
+    );
+
+    const completedPoints = completedHistory && Array.isArray(completedHistory.points) ? completedHistory.points : [];
+    upsertChart(
+      "chart-completed",
+      baseChartConfig(
+        completedPoints.map((p) => chartTime(p.ts)),
+        [
+          { label: "Completed", data: completedPoints.map((p) => p.completed), borderColor: "#15803d", backgroundColor: "rgba(21,128,61,0.15)", fill: true, tension: 0.2 },
+          { label: "Errored", data: completedPoints.map((p) => p.errored), borderColor: "#b91c1c", backgroundColor: "rgba(185,28,28,0.12)", tension: 0.2 },
+        ],
+        "jobs per hour",
+      ),
+    );
+
+    upsertChart(
+      "chart-pressure",
+      baseChartConfig(
+        labels,
+        [
+          { label: "CPU pressure %", data: points.map((p) => toPercent(p.cpuPressure)), borderColor: "#b45309", backgroundColor: "#b45309", tension: 0.2 },
+          { label: "Memory pressure %", data: points.map((p) => toPercent(p.memoryPressure)), borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.2 },
+        ],
+        "%",
+      ),
+    );
+  }
+
   async function fetchJson(url) {
     const response = await fetch(url, { headers: { accept: "application/json" } });
     if (!response.ok) throw new Error(`${url} returned HTTP ${response.status}`);
@@ -160,18 +248,20 @@ function escapeHtml(value) {
 
   async function refresh() {
     try {
-      const [nowData, stats] = await Promise.all([
+      const [nowData, stats, history, completedHistory, eventsResponse] = await Promise.all([
         fetchJson("/api/now"),
         fetchJson("/api/stats?range=1h"),
+        fetchJson("/api/history?range=1h"),
+        fetchJson("/api/history?range=7d"),
+        fetchJson("/api/events?limit=50"),
       ]);
       renderHeader(nowData);
       renderCapacity(nowData.snapshot);
       renderJobs(nowData.activeJobs);
       renderImport(stats);
-      setHidden("error-banner", true);
-
-      const eventsResponse = await fetchJson("/api/events?limit=50");
+      renderCharts(history, completedHistory);
       renderEvents(eventsResponse.events);
+      setHidden("error-banner", true);
     } catch (error) {
       const banner = $("error-banner");
       if (banner) {

@@ -124,6 +124,27 @@ describe("dashboard UI", () => {
     expect(jsText).toContain("escapeHtml(job.videoId");
   });
 
+  test("wires history charts for jobs, slots, completed throughput, and pressure", async () => {
+    const app = makeApp();
+    const jsText = await (await app.request("/assets/app.js")).text();
+    expect(jsText).toContain("/api/history?range=1h");
+    expect(jsText).toContain("/api/history?range=7d");
+    expect(jsText).toContain("window.Chart");
+    expect(jsText).toContain("new ChartCtor");
+    expect(jsText).toContain("chart-jobs-slots");
+    expect(jsText).toContain("chart-completed");
+    expect(jsText).toContain("chart-pressure");
+    expect(jsText).toContain("Active jobs");
+    expect(jsText).toContain("Slots active");
+    expect(jsText).toContain("Completed");
+    expect(jsText).toContain("Errored");
+    expect(jsText).toContain("CPU pressure %");
+    expect(jsText).toContain("Memory pressure %");
+    expect(jsText).toContain("Array.isArray(history.points)");
+    expect(jsText).toContain("Array.isArray(completedHistory.points)");
+    expect(jsText).toContain("escapeHtml(event.detail)");
+  });
+
   test("index response does not include placeholder secret values", async () => {
     const app = makeApp();
     const html = await (await app.request("/")).text();
