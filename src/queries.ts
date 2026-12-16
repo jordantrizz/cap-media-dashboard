@@ -188,6 +188,7 @@ export interface HistoryPoint {
   slotsEffectiveMax: number | null;
   cpuPressure: number | null;
   memoryPressure: number | null;
+  hostMemUsagePercent: number | null;
   load1m: number | null;
   rssMb: number | null;
   containerMemMb: number | null;
@@ -255,6 +256,7 @@ export function getHistory(db: Database, range: RangeKey, now: number): HistoryR
         slotsEffectiveMax: avg(s.map((row) => row.slots_effective_max)),
         cpuPressure: avg(s.map((row) => row.cpu_pressure)),
         memoryPressure: avg(s.map((row) => row.memory_pressure)),
+        hostMemUsagePercent: avg(s.map((row) => row.host_mem_usage_percent)),
         load1m: avg(s.map((row) => row.load_1m)),
         rssMb: avg(s.map((row) => row.rss_mb)),
         containerMemMb: avg(s.map((row) => row.container_mem_mb)),

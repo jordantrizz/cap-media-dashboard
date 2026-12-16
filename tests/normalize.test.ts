@@ -20,6 +20,9 @@ describe("normalizeSnapshot", () => {
       can_accept: 1,
       cpu_pressure: 0.2,
       memory_pressure: 0.25,
+      host_mem_total_mb: 2048,
+      host_mem_free_mb: 900,
+      host_mem_usage_percent: 75,
       load_1m: 1.25,
       rss_mb: 220.5,
       container_mem_mb: 512,
@@ -40,6 +43,9 @@ describe("normalizeSnapshot", () => {
     expect(snapshot.active_jobs).toBeNull();
     expect(snapshot.instance_id).toBeNull();
     expect(snapshot.totals_created).toBeNull();
+    expect(snapshot.host_mem_total_mb).toBeNull();
+    expect(snapshot.host_mem_free_mb).toBeNull();
+    expect(snapshot.host_mem_usage_percent).toBeNull();
   });
 
   test("handles wrong types and coerces numeric strings", () => {
@@ -87,6 +93,17 @@ describe("normalizeSnapshot", () => {
     expect(snapshot.slots_max).toBe(6);
     expect(snapshot.slots_effective_max).toBe(4);
     expect(snapshot.cpu_pressure).toBe(0.7);
+  });
+
+  test("derives host memory usage percent from total and free when absent", () => {
+    const snapshot = normalizeSnapshot(
+      { status: "ok", system: { totalMemoryMB: 4000, freeMemoryMB: 1000 } },
+      {},
+      400,
+    );
+    expect(snapshot.host_mem_total_mb).toBe(4000);
+    expect(snapshot.host_mem_free_mb).toBe(1000);
+    expect(snapshot.host_mem_usage_percent).toBeCloseTo(75);
   });
 });
 

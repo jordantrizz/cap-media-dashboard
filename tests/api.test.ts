@@ -22,6 +22,9 @@ function snap(ts: number, overrides: Partial<SnapshotRecord> = {}): SnapshotReco
     can_accept: 1,
     cpu_pressure: 0.2,
     memory_pressure: 0.3,
+    host_mem_total_mb: 4096,
+    host_mem_free_mb: 2048,
+    host_mem_usage_percent: 50,
     load_1m: 0.5,
     rss_mb: 100,
     container_mem_mb: 200,
@@ -136,9 +139,9 @@ describe("API routes", () => {
     const alignedNow = 1_700_000_040_000;
     const bucketA = alignedNow - 120_000;
     const bucketB = alignedNow - 60_000;
-    insertSnapshot(db, snap(bucketA, { cpu_pressure: 0.2, active_jobs: 1 }));
-    insertSnapshot(db, snap(bucketA + 1000, { cpu_pressure: 0.4, active_jobs: 3 }));
-    insertSnapshot(db, snap(bucketB, { cpu_pressure: 0.6, active_jobs: 5 }));
+    insertSnapshot(db, snap(bucketA, { cpu_pressure: 0.2, active_jobs: 1, host_mem_usage_percent: 40 }));
+    insertSnapshot(db, snap(bucketA + 1000, { cpu_pressure: 0.4, active_jobs: 3, host_mem_usage_percent: 60 }));
+    insertSnapshot(db, snap(bucketB, { cpu_pressure: 0.6, active_jobs: 5, host_mem_usage_percent: 70 }));
     upsertJob(
       db,
       { job_id: "h-complete", created_at: bucketA - 1000, updated_at: bucketA + 500, phase: "complete", finished_at: bucketA + 500 },
@@ -159,10 +162,12 @@ describe("API routes", () => {
     expect(body.points[0].samples).toBe(2);
     expect(body.points[0].activeJobs).toBeCloseTo(2);
     expect(body.points[0].cpuPressure).toBeCloseTo(0.3);
+    expect(body.points[0].hostMemUsagePercent).toBeCloseTo(50);
     expect(body.points[0].completed).toBe(1);
     expect(body.points[0].errored).toBe(0);
     expect(body.points[1].ts).toBe(bucketB);
     expect(body.points[1].activeJobs).toBe(5);
+    expect(body.points[1].hostMemUsagePercent).toBeCloseTo(70);
     expect(body.points[1].errored).toBe(1);
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import {
   deleteSetting,
   getLatestSnapshot,
@@ -32,6 +32,9 @@ function makeSnapshot(ts: number, overrides: Partial<SnapshotRecord> = {}): Snap
     can_accept: 1,
     cpu_pressure: 0.1,
     memory_pressure: 0.2,
+    host_mem_total_mb: 4096,
+    host_mem_free_mb: 2048,
+    host_mem_usage_percent: 50,
     load_1m: 0.5,
     rss_mb: 64,
     container_mem_mb: 128,
@@ -164,16 +167,47 @@ describe("database storage", () => {
     expect(getSetting(db, "importTotal")).toBeNull();
   });
 
-  test("openDatabase creates a file database and parent directory", () => {
+  test("openDatabase migrates host memory columns on a legacy schema and creates parent directories", () => {
     const dir = `/tmp/cap-media-dashboard-test-${Date.now()}`;
-    const path = `${dir}/nested/dashboard.db`;
+    mkdirSync(dir, { recursive: true });
+    const path = `${dir}/legacy.db`;
+    const legacy = new Database(path);
+    legacy.exec(`CREATE TABLE snapshots (
+      ts INTEGER PRIMARY KEY,
+      instance_id TEXT, pid INTEGER, process_uptime_s INTEGER,
+      status TEXT,
+      active_jobs INTEGER, jobs_in_memory INTEGER,
+      slots_active INTEGER, slots_max INTEGER, slots_effective_max INTEGER,
+      can_accept INTEGER,
+      cpu_pressure REAL, memory_pressure REAL, load_1m REAL,
+      rss_mb REAL, container_mem_mb REAL, container_mem_limit_mb REAL,
+      throttle_reason TEXT,
+      totals_created INTEGER, totals_completed INTEGER, totals_errored INTEGER,
+      totals_cancelled INTEGER, totals_expired INTEGER
+    );`);
+    legacy.close();
+
     const db = openDatabase(path);
+    const columns = (db.query("PRAGMA table_info(snapshots)").all() as { name: string }[]).map((c) => c.name);
+    expect(columns).toContain("host_mem_total_mb");
+    expect(columns).toContain("host_mem_free_mb");
+    expect(columns).toContain("host_mem_usage_percent");
     insertSnapshot(db, makeSnapshot(1000));
-    expect(getLatestSnapshot(db)?.ts).toBe(1000);
+    expect(getLatestSnapshot(db)).toMatchObject({
+      ts: 1000,
+      host_mem_total_mb: 4096,
+      host_mem_free_mb: 2048,
+      host_mem_usage_percent: 50,
+    });
     db.close();
     const reopened = new Database(path);
     expect((reopened.query("SELECT COUNT(*) AS n FROM snapshots").get() as any).n).toBe(1);
     reopened.close();
+
+    const fresh = openDatabase(`${dir}/nested/dashboard.db`);
+    insertSnapshot(fresh, makeSnapshot(2000));
+    expect(getLatestSnapshot(fresh)?.ts).toBe(2000);
+    fresh.close();
     rmSync(dir, { recursive: true, force: true });
   });
 });

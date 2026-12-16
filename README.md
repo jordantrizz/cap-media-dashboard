@@ -9,7 +9,7 @@ The media server tracks its jobs in memory and exposes them through authenticate
 ## Features
 
 - Live server status badge (`ok`, `degraded`, `draining`, `unreachable`), instance uptime, last poll time, and restart warnings
-- Capacity cards: active vs. effective video slots with configured max, throttle reason, CPU pressure, memory pressure, and container memory vs. limit
+- Capacity cards: active vs. effective video slots with configured max, throttle reason, CPU pressure, host memory pressure, and host memory used vs. total
 - Active jobs table with video ID, phase, progress bar, age, minutes since last update, and highlighted stalling rows
 - Import panel with completed in the last hour, completed today, error rate, progress bar, and ETA
 - History charts for active jobs/slots, completed throughput, and CPU/memory pressure
@@ -83,6 +83,12 @@ bun run src/index.ts
 | `APP_PORT` | `8080` | Optional published host port (used by `control.sh` and Compose) |
 
 The secret is loaded once by the server-side poller and is never returned by any endpoint or included in the page.
+
+## Metric sources
+
+- **Host memory and host memory pressure** come from the media server's `/health` `system.totalMemoryMB`, `freeMemoryMB`, and `memoryUsagePercent` fields. The media server reads these from the host OS (`node:os`), so they describe the host running the `cap-media-server` container, not the dashboard container. If `memoryUsagePercent` is missing, the dashboard derives it from total and free memory.
+- **Container memory**, Cap's `memoryPressure`, and (when cgroup CPU data is available) `cpuPressure` are the media server container's own cgroup-based values used for its throttling decisions. The dashboard stores them in SQLite and exposes them in the API for context, but the capacity cards and memory pressure chart use the host-level memory values.
+- **Host load average** (`loadAvg1m`) is reported by `os.loadavg()` from the host kernel. Slot counts, `effectiveMax`, and `throttleReason` come from the media server's runtime status.
 
 ## Security
 

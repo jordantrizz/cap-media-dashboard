@@ -65,6 +65,12 @@ export function normalizeSnapshot(health: unknown, video: unknown, ts: number): 
   const runtimeSlotsActive = int(field(slots, "active"));
   const runtimeSlotsMax = int(field(slots, "max"));
   const runtimeSlotsEffectiveMax = int(field(slots, "effectiveMax"));
+  const hostMemTotalMb = num(field(system, "totalMemoryMB"));
+  const hostMemFreeMb = num(field(system, "freeMemoryMB"));
+  let hostMemUsagePercent = num(field(system, "memoryUsagePercent"));
+  if (hostMemUsagePercent === null && hostMemTotalMb !== null && hostMemFreeMb !== null && hostMemTotalMb > 0) {
+    hostMemUsagePercent = Math.max(0, Math.min(100, ((hostMemTotalMb - hostMemFreeMb) / hostMemTotalMb) * 100));
+  }
 
   return {
     ts,
@@ -80,6 +86,9 @@ export function normalizeSnapshot(health: unknown, video: unknown, ts: number): 
     can_accept: boolInt(field(videoObj, "canAcceptNewVideoProcess")),
     cpu_pressure: num(resourceValue("cpuPressure")),
     memory_pressure: num(resourceValue("memoryPressure")),
+    host_mem_total_mb: hostMemTotalMb,
+    host_mem_free_mb: hostMemFreeMb,
+    host_mem_usage_percent: hostMemUsagePercent,
     load_1m: num(resourceValue("loadAvg1m")),
     rss_mb: num(resourceValue("processRssMB")),
     container_mem_mb: num(resourceValue("containerMemoryUsageMB")),

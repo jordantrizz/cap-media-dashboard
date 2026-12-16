@@ -18,6 +18,9 @@ export interface SnapshotRecord {
   can_accept: number | null;
   cpu_pressure: number | null;
   memory_pressure: number | null;
+  host_mem_total_mb: number | null;
+  host_mem_free_mb: number | null;
+  host_mem_usage_percent: number | null;
   load_1m: number | null;
   rss_mb: number | null;
   container_mem_mb: number | null;
@@ -72,7 +75,9 @@ CREATE TABLE IF NOT EXISTS snapshots (
   active_jobs INTEGER, jobs_in_memory INTEGER,
   slots_active INTEGER, slots_max INTEGER, slots_effective_max INTEGER,
   can_accept INTEGER,
-  cpu_pressure REAL, memory_pressure REAL, load_1m REAL,
+  cpu_pressure REAL, memory_pressure REAL,
+  host_mem_total_mb REAL, host_mem_free_mb REAL, host_mem_usage_percent REAL,
+  load_1m REAL,
   rss_mb REAL, container_mem_mb REAL, container_mem_limit_mb REAL,
   throttle_reason TEXT,
   totals_created INTEGER, totals_completed INTEGER, totals_errored INTEGER,
@@ -108,6 +113,12 @@ CREATE INDEX IF NOT EXISTS idx_jobs_last_seen ON jobs(last_seen);
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
 `;
 
+function addSnapshotColumnIfMissing(db: Database, column: string, definition: string): void {
+  const columns = db.query("PRAGMA table_info(snapshots)").all() as { name: string }[];
+  if (columns.some((entry) => entry.name === column)) return;
+  db.exec(`ALTER TABLE snapshots ADD COLUMN ${column} ${definition}`);
+}
+
 export function openDatabase(path: string): Database {
   if (path !== ":memory:") {
     mkdirSync(dirname(path), { recursive: true });
@@ -118,6 +129,9 @@ export function openDatabase(path: string): Database {
   }
   db.exec("PRAGMA busy_timeout = 5000;");
   db.exec(SCHEMA);
+  addSnapshotColumnIfMissing(db, "host_mem_total_mb", "REAL");
+  addSnapshotColumnIfMissing(db, "host_mem_free_mb", "REAL");
+  addSnapshotColumnIfMissing(db, "host_mem_usage_percent", "REAL");
   return db;
 }
 
@@ -127,11 +141,13 @@ export function insertSnapshot(db: Database, snapshot: SnapshotRecord): void {
       ts, instance_id, pid, process_uptime_s, status,
       active_jobs, jobs_in_memory,
       slots_active, slots_max, slots_effective_max, can_accept,
-      cpu_pressure, memory_pressure, load_1m,
+      cpu_pressure, memory_pressure,
+      host_mem_total_mb, host_mem_free_mb, host_mem_usage_percent,
+      load_1m,
       rss_mb, container_mem_mb, container_mem_limit_mb,
       throttle_reason,
       totals_created, totals_completed, totals_errored, totals_cancelled, totals_expired
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     snapshot.ts,
     snapshot.instance_id,
@@ -146,6 +162,9 @@ export function insertSnapshot(db: Database, snapshot: SnapshotRecord): void {
     snapshot.can_accept,
     snapshot.cpu_pressure,
     snapshot.memory_pressure,
+    snapshot.host_mem_total_mb,
+    snapshot.host_mem_free_mb,
+    snapshot.host_mem_usage_percent,
     snapshot.load_1m,
     snapshot.rss_mb,
     snapshot.container_mem_mb,

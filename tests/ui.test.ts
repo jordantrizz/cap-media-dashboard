@@ -20,6 +20,9 @@ function makeApp() {
     can_accept: 1,
     cpu_pressure: 0.1,
     memory_pressure: 0.2,
+    host_mem_total_mb: 4096,
+    host_mem_free_mb: 2048,
+    host_mem_usage_percent: 50,
     load_1m: 0.5,
     rss_mb: 100,
     container_mem_mb: 200,
@@ -53,7 +56,8 @@ describe("dashboard UI", () => {
       "throttle-reason",
       "cpu-pressure",
       "memory-pressure",
-      "container-memory",
+      "host-memory-free",
+      "host-memory",
       "active-jobs-table",
       "active-jobs-body",
       "completed-last-hour",
@@ -139,7 +143,9 @@ describe("dashboard UI", () => {
     expect(jsText).toContain("Completed");
     expect(jsText).toContain("Errored");
     expect(jsText).toContain("CPU pressure %");
-    expect(jsText).toContain("Memory pressure %");
+    expect(jsText).toContain("Host memory pressure %");
+    expect(jsText).toContain("host_mem_usage_percent");
+    expect(jsText).toContain("host_mem_total_mb");
     expect(jsText).toContain("Array.isArray(history.points)");
     expect(jsText).toContain("Array.isArray(completedHistory.points)");
     expect(jsText).toContain("escapeHtml(event.detail)");

@@ -9,6 +9,10 @@ All notable changes to this project are documented in this file. The format is b
 - Docker stack operations script `control.sh` (via `lmt-skills-docker-control-sh`) with `CONTROL_CODE_DIR`-aware Compose builds, `APP_PORT` support, and README Docker operations documentation.
 - Explicit Compose container name `cap-media-dashboard`.
 
+### Changed
+
+- Dashboard capacity cards and memory pressure chart now show host-level memory from `/health` `system.totalMemoryMB`, `freeMemoryMB`, and `memoryUsagePercent` instead of the `cap-media-server` container's cgroup memory values. Existing SQLite databases add the new host memory snapshot columns automatically on startup.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added

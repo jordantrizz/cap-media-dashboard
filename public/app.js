@@ -92,15 +92,25 @@ function escapeHtml(value) {
     setText("throttle-reason", s.throttle_reason || "none");
     setText("cpu-pressure", formatPercent(s.cpu_pressure));
     setText("load-1m", s.load_1m === null || s.load_1m === undefined ? "—" : Number(s.load_1m).toFixed(2));
-    setText("memory-pressure", formatPercent(s.memory_pressure));
+    setText("memory-pressure", formatPercent(s.host_mem_usage_percent));
     setText("rss-mb", s.rss_mb === null || s.rss_mb === undefined ? "—" : `${formatNumber(s.rss_mb, 1)} MB`);
-    if (s.container_mem_mb === null || s.container_mem_mb === undefined) {
-      setText("container-memory", "—");
-    } else {
-      const limit = s.container_mem_limit_mb === null || s.container_mem_limit_mb === undefined
+    setText(
+      "host-memory-free",
+      s.host_mem_free_mb === null || s.host_mem_free_mb === undefined
         ? "—"
-        : `${formatNumber(s.container_mem_limit_mb, 0)} MB`;
-      setText("container-memory", `${formatNumber(s.container_mem_mb, 0)} MB / ${limit}`);
+        : `${formatNumber(s.host_mem_free_mb, 0)} MB`,
+    );
+    if (s.host_mem_total_mb === null || s.host_mem_total_mb === undefined) {
+      setText("host-memory", "—");
+    } else {
+      const total = Number(s.host_mem_total_mb);
+      const used = s.host_mem_free_mb !== null && s.host_mem_free_mb !== undefined
+        ? Math.max(0, total - Number(s.host_mem_free_mb))
+        : s.host_mem_usage_percent !== null && s.host_mem_usage_percent !== undefined
+          ? (total * Number(s.host_mem_usage_percent)) / 100
+          : null;
+      const usedText = used === null ? "—" : `${formatNumber(used, 0)} MB`;
+      setText("host-memory", `${usedText} / ${formatNumber(total, 0)} MB (${formatPercent(s.host_mem_usage_percent)})`);
     }
   }
 
@@ -329,7 +339,7 @@ function escapeHtml(value) {
         labels,
         [
           { label: "CPU pressure %", data: points.map((p) => toPercent(p.cpuPressure)), borderColor: "#b45309", backgroundColor: "#b45309", tension: 0.2 },
-          { label: "Memory pressure %", data: points.map((p) => toPercent(p.memoryPressure)), borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.2 },
+          { label: "Host memory pressure %", data: points.map((p) => toPercent(p.hostMemUsagePercent)), borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.2 },
         ],
         "%",
       ),
