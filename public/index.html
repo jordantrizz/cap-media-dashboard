@@ -93,6 +93,29 @@
           <h3>ETA</h3>
           <p class="metric small" id="eta-display">—</p>
         </article>
+        <article class="card import-config-card">
+          <h3>Import progress</h3>
+          <div class="progress import-progress">
+            <div class="progress-track"><div class="progress-fill" id="import-progress-fill" style="width:0%"></div></div>
+            <span id="import-progress-percent">—</span>
+          </div>
+          <p class="muted" id="import-progress-text">No import total set</p>
+          <form id="import-form" class="import-form" novalidate>
+            <label>
+              Total videos
+              <input id="import-total-input" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 500">
+            </label>
+            <label>
+              Import start
+              <input id="import-started-input" type="datetime-local">
+            </label>
+            <div class="form-actions">
+              <button id="import-save-button" type="submit">Save import</button>
+              <button id="import-clear-button" type="button" class="secondary">Clear</button>
+            </div>
+          </form>
+          <p id="import-form-message" class="muted" role="status"></p>
+        </article>
       </div>
     </section>
 

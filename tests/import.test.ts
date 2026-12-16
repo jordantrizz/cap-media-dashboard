@@ -173,6 +173,41 @@ describe("import API and stats", () => {
     expect(getImportConfig(db)).toEqual({ total: null, startedAt: null });
   });
 
+  test("UI import panel exposes form, progress bar, and ETA wiring", async () => {
+    const db = openDatabase(":memory:");
+    const app = createApp({ db, now: () => NOW });
+    const html = await (await app.request("/")).text();
+    for (const id of [
+      "import-form",
+      "import-total-input",
+      "import-started-input",
+      "import-save-button",
+      "import-clear-button",
+      "import-form-message",
+      "import-progress-fill",
+      "import-progress-percent",
+      "import-progress-text",
+      "eta-display",
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    const jsText = await (await app.request("/assets/app.js")).text();
+    expect(jsText).toContain('"/api/import"');
+    expect(jsText).toContain('method: "PUT"');
+    expect(jsText).toContain("import-progress-fill");
+    expect(jsText).toContain("import-form-message");
+    expect(jsText).toContain("Import settings saved.");
+    expect(jsText).toContain("Import cleared.");
+    expect(jsText).toContain("Enter a positive whole number for total videos.");
+    expect(jsText).toContain("No import total set");
+    expect(jsText).toContain("Waiting for throughput");
+    expect(jsText).toContain("formatUptime(s.etaSeconds)");
+    expect(jsText).toContain("importFormDirty");
+    const css = await (await app.request("/assets/styles.css")).text();
+    expect(css).toContain(".import-form");
+    expect(css).toContain("#import-form-message.error");
+  });
+
   test("import API responses never expose and secret-bearing poll errors", async () => {
     const secret = "super-secret-import-test-value";
     const db = openDatabase(":memory:");
