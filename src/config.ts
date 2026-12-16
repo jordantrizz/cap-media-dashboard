@@ -5,7 +5,6 @@ export interface Config {
   retentionDays: number;
   port: number;
   databasePath: string;
-  importTotal?: number;
 }
 
 export class ConfigError extends Error {
@@ -33,15 +32,6 @@ function parsePort(raw: string | undefined): number {
   return value;
 }
 
-function parseOptionalPositiveInt(name: string, raw: string | undefined): number | undefined {
-  if (raw === undefined || raw.trim() === "") return undefined;
-  const value = Number(raw);
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new ConfigError(`${name} must be a positive integer`);
-  }
-  return value;
-}
-
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
   const mediaServerUrl = (env.MEDIA_SERVER_URL?.trim() || "http://cap-media-server:3456").replace(/\/+$/, "");
   try {
@@ -65,6 +55,5 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     retentionDays: parsePositiveNumber("RETENTION_DAYS", env.RETENTION_DAYS, 14),
     port: parsePort(env.PORT),
     databasePath: env.DATABASE_PATH?.trim() || "/data/dashboard.db",
-    importTotal: parseOptionalPositiveInt("IMPORT_TOTAL", env.IMPORT_TOTAL),
   };
 }

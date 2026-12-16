@@ -263,6 +263,33 @@ describe("API routes", () => {
     }
   });
 
+  test("import endpoint is removed and stats no longer expose ETA fields", async () => {
+    const db = openDatabase(":memory:");
+    const app = createApp({ db, now: () => NOW });
+    const response = await app.request("/api/import", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ total: 10 }),
+    });
+    expect(response.status).toBe(404);
+    const stats = await (await app.request("/api/stats?range=1h")).json();
+    for (const key of [
+      "importTotal",
+      "importStartedAt",
+      "importCompleted",
+      "importRemaining",
+      "importPercent",
+      "recentCompletedPerHour",
+      "etaSeconds",
+      "etaAt",
+    ]) {
+      expect(key in stats).toBe(false);
+    }
+    const html = await (await app.request("/")).text();
+    expect(html).not.toContain("import-form");
+    expect(html).not.toContain("/api/import");
+  });
+
   test("never exposes the media server secret in any response", async () => {
     const secret = "super-secret-api-test-value";
     const db = openDatabase(":memory:");

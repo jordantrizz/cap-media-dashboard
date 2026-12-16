@@ -8,7 +8,6 @@ function escapeHtml(value) {
   const REFRESH_MS = 5000;
   const $ = (id) => document.getElementById(id);
   const charts = {};
-  let importFormDirty = false;
 
   function formatNumber(value, digits = 0) {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
@@ -41,6 +40,17 @@ function escapeHtml(value) {
     const date = new Date(Number(ts));
     if (Number.isNaN(date.getTime())) return "—";
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function formatDuration(ms) {
+    if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return "—";
+    const totalSeconds = Math.max(0, Math.round(Number(ms) / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours > 0) return `${hours}h ${minutes}m`;
+    if (minutes > 0) return `${minutes}m ${seconds}s`;
+    return `${seconds}s`;
   }
 
   function formatMinutes(minutes) {
@@ -139,111 +149,13 @@ function escapeHtml(value) {
     }).join("");
   }
 
-  function formatDateTimeLocal(ts) {
-    if (ts === null || ts === undefined) return "";
-    const date = new Date(Number(ts));
-    if (Number.isNaN(date.getTime())) return "";
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  }
-
-  function showImportMessage(message, isError) {
-    const el = $("import-form-message");
-    if (!el) return;
-    el.textContent = message;
-    el.classList.toggle("error", Boolean(isError));
-  }
-
-  function syncImportForm(stats) {
-    if (importFormDirty) return;
-    const totalInput = $("import-total-input");
-    const startedInput = $("import-started-input");
-    if (totalInput) totalInput.value = stats.importTotal === null || stats.importTotal === undefined ? "" : String(stats.importTotal);
-    if (startedInput) startedInput.value = formatDateTimeLocal(stats.importStartedAt);
-  }
-
-  function renderImport(stats) {
+  function renderThroughput(stats) {
     const s = stats || {};
     setText("completed-last-hour", formatNumber(s.completed));
     setText("completed-today", formatNumber(s.completedToday));
     setText("error-rate", formatPercent(s.errorRate));
-
-    const fill = $("import-progress-fill");
-    const hasImport = s.importTotal !== null && s.importTotal !== undefined;
-    if (hasImport) {
-      const percent = Math.max(0, Math.min(100, Number(s.importPercent || 0)));
-      if (fill) fill.style.width = `${percent}%`;
-      setText("import-progress-percent", `${percent.toFixed(1)}%`);
-      setText(
-        "import-progress-text",
-        `${formatNumber(s.importCompleted)} of ${formatNumber(s.importTotal)} completed, ${formatNumber(s.importRemaining)} remaining`,
-      );
-      if (s.importRemaining === 0) {
-        setText("eta-display", "Complete");
-      } else if (s.etaSeconds === null || s.etaSeconds === undefined) {
-        setText("eta-display", "Waiting for throughput");
-      } else {
-        setText("eta-display", formatUptime(s.etaSeconds));
-      }
-    } else {
-      if (fill) fill.style.width = "0%";
-      setText("import-progress-percent", "—");
-      setText("import-progress-text", "No import total set");
-      setText("eta-display", "Set IMPORT_TOTAL to estimate");
-    }
-    syncImportForm(s);
-  }
-
-  async function saveImport(event) {
-    event.preventDefault();
-    const totalInput = $("import-total-input");
-    const startedInput = $("import-started-input");
-    const rawTotal = totalInput ? totalInput.value.trim() : "";
-    const total = Number(rawTotal);
-    if (!rawTotal || !Number.isInteger(total) || total <= 0) {
-      showImportMessage("Enter a positive whole number for total videos.", true);
-      return;
-    }
-    let startedAt = null;
-    if (startedInput && startedInput.value) {
-      const ms = new Date(startedInput.value).getTime();
-      if (Number.isNaN(ms)) {
-        showImportMessage("Enter a valid start time.", true);
-        return;
-      }
-      startedAt = ms;
-    }
-    try {
-      const response = await fetch("/api/import", {
-        method: "PUT",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ total, startedAt }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-      importFormDirty = false;
-      await refresh();
-      showImportMessage("Import settings saved.", false);
-    } catch (error) {
-      showImportMessage(error instanceof Error ? error.message : String(error), true);
-    }
-  }
-
-  async function clearImport() {
-    try {
-      const response = await fetch("/api/import", {
-        method: "PUT",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ total: null }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-      importFormDirty = false;
-      await refresh();
-      showImportMessage("Import cleared.", false);
-    } catch (error) {
-      showImportMessage(error instanceof Error ? error.message : String(error), true);
-    }
+    setText("average-duration", formatDuration(s.averageDurationMs));
+    setText("p95-duration", formatDuration(s.p95DurationMs));
   }
 
   function renderEvents(events) {
@@ -364,7 +276,7 @@ function escapeHtml(value) {
       renderHeader(nowData);
       renderCapacity(nowData.snapshot);
       renderJobs(nowData.activeJobs);
-      renderImport(stats);
+      renderThroughput(stats);
       renderCharts(history, completedHistory);
       renderEvents(eventsResponse.events);
       setHidden("error-banner", true);
@@ -378,14 +290,6 @@ function escapeHtml(value) {
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    const form = $("import-form");
-    if (form) form.addEventListener("submit", saveImport);
-    const clearButton = $("import-clear-button");
-    if (clearButton) clearButton.addEventListener("click", clearImport);
-    for (const id of ["import-total-input", "import-started-input"]) {
-      const input = $(id);
-      if (input) input.addEventListener("input", () => { importFormDirty = true; });
-    }
     refresh();
     setInterval(refresh, REFRESH_MS);
   });

@@ -15,7 +15,6 @@ services:
       RETENTION_DAYS: ${RETENTION_DAYS:-14}
       PORT: 8080
       DATABASE_PATH: /data/dashboard.db
-      IMPORT_TOTAL: ${IMPORT_TOTAL:-}
     volumes:
       - dashboard-data:/data
     networks:

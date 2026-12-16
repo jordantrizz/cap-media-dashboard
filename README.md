@@ -11,7 +11,7 @@ The media server tracks its jobs in memory and exposes them through authenticate
 - Live server status badge (`ok`, `degraded`, `draining`, `unreachable`), instance uptime, last poll time, and restart warnings
 - Capacity cards: active vs. effective video slots with configured max, throttle reason, CPU pressure, host memory pressure, and host memory used vs. total
 - Active jobs table with video ID, phase, progress bar, age, minutes since last update, and highlighted stalling rows
-- Import panel with completed in the last hour, completed today, error rate, progress bar, and ETA
+- Throughput cards: completed in the last hour, completed today, error rate, average and p95 job duration
 - History charts for active jobs/slots, completed throughput, and CPU/memory pressure
 - Recent errors and events (restarts, unreachable/recovery, throttling, job errors, stalled jobs)
 - Single page that auto-refreshes every 5 seconds; no frontend build step
@@ -21,7 +21,7 @@ The media server secret stays on the server side and is never sent to the browse
 
 ## Status
 
-Phase 1 is built: polling, SQLite history, JSON API, dashboard UI, and import progress/ETA (PLAN.md section 8 option 1). See [PLAN.md](PLAN.md) for the original design and [CHANGELOG.md](CHANGELOG.md) for changes.
+Phase 1 is built: polling, SQLite history, JSON API, and dashboard UI. See [PLAN.md](PLAN.md) for the original design and [CHANGELOG.md](CHANGELOG.md) for changes.
 
 ## Setup
 
@@ -78,7 +78,6 @@ bun run src/index.ts
 | `RETENTION_DAYS` | `14` | How long to keep snapshots and job history |
 | `PORT` | `8080` | Dashboard port inside the container |
 | `DATABASE_PATH` | `/data/dashboard.db` | SQLite file (mount a volume at `/data`) |
-| `IMPORT_TOTAL` | (optional) | Total videos in a running import, used for the progress bar and ETA |
 | `CAP_NETWORK` | `cap-network` | Optional Compose-only external network name shared with `cap-media-server` |
 | `APP_PORT` | `8080` | Optional published host port (used by `control.sh` and Compose) |
 
@@ -98,21 +97,6 @@ The secret is loaded once by the server-side poller and is never returned by any
 - **The media server secret never leaves the server.** It is only sent by the poller in the `x-media-server-secret` header to the configured media server URL. The browser receives only sanitized JSON and static assets, and error messages do not echo the secret.
 - **Read-only by design.** The dashboard does not expose cancel, cleanup, or other control actions for the media server.
 - **Do not commit `.env`.** Use `.env.example` as the template.
-
-## Import progress
-
-Set `IMPORT_TOTAL` in the environment or use the **Import progress** form on the dashboard to enter the total number of videos and the import start time. The dashboard persists these settings in its own SQLite database and calculates:
-
-- completed videos since the import start time
-- remaining count and percentage progress
-- ETA = remaining / recent completed-per-hour rate (completions in the last hour)
-
-Clearing the form removes the saved import target. The dashboard's SQLite database is the only data it writes.
-
-PLAN.md section 8 lists two later options that are intentionally **not implemented** (documented stubs):
-
-1. A read-only MySQL connection to Cap's database to count imported vs. processed videos. This would require checking Cap's schema (`packages/database`) and providing a read-only database user; the dashboard must never write to Cap's database.
-2. An external integration endpoint (`POST /api/import`) for an import CLI to report total, submitted, and failed counts. Only the local UI/`IMPORT_TOTAL` option is built in phase 1.
 
 ## Testing
 

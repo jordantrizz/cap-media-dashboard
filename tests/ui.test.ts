@@ -63,7 +63,8 @@ describe("dashboard UI", () => {
       "completed-last-hour",
       "completed-today",
       "error-rate",
-      "eta-display",
+      "average-duration",
+      "p95-duration",
       "chart-jobs-slots",
       "chart-completed",
       "chart-pressure",
@@ -157,13 +158,11 @@ describe("dashboard UI", () => {
     expect(html).not.toContain("MEDIA_SERVER_WEBHOOK_SECRET");
   });
 
-  test("README and changelog document setup, security, screenshot, and phase-2 stubs", async () => {
+  test("README and changelog document setup, security, and screenshot", async () => {
     const readme = await Bun.file("README.md").text();
     expect(readme).toContain("## Setup");
     expect(readme).toContain("## Security");
-    expect(readme).toContain("## Import progress");
     expect(readme).toContain("docs/dashboard.png");
-    expect(readme).toContain("not implemented");
     expect(readme).toContain("bun test");
     const changelog = await Bun.file("CHANGELOG.md").text();
     expect(changelog).toContain("[Unreleased]");

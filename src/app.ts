@@ -1,18 +1,11 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import type { Database } from "./db";
-import {
-  clearImportConfig,
-  getImportConfig,
-  listEvents,
-  saveImportConfig,
-  seedImportConfig,
-} from "./db";
+import { listEvents } from "./db";
 import type { PollerState } from "./poller";
 import {
   QueryValidationError,
   getHistory,
-  getImportStats,
   getLastSuccessfulPollAt,
   getNowState,
   getStats,
@@ -29,7 +22,6 @@ export interface AppDeps {
   now?: () => number;
   stallMinutes?: number;
   publicDir?: string;
-  importTotal?: number;
 }
 
 const DEFAULT_PUBLIC_DIR = join(import.meta.dir, "..", "public");
@@ -39,9 +31,6 @@ export function createApp(deps: AppDeps): Hono {
   const now = deps.now ?? (() => Date.now());
   const pollerState = () => deps.getPollerState?.() ?? null;
   const publicDir = deps.publicDir ?? DEFAULT_PUBLIC_DIR;
-  if (deps.importTotal !== undefined) {
-    seedImportConfig(deps.db, deps.importTotal, now());
-  }
 
   const asset = (relativePath: string, contentType: string) => async (c: any) => {
     const file = Bun.file(join(publicDir, relativePath));
@@ -103,56 +92,6 @@ export function createApp(deps: AppDeps): Hono {
       if (error instanceof QueryValidationError) return c.json({ error: error.message }, 400);
       throw error;
     }
-  });
-
-  app.put("/api/import", async (c) => {
-    let body: unknown;
-    try {
-      body = await c.req.json();
-    } catch {
-      return c.json({ error: "request body must be valid JSON" }, 400);
-    }
-    if (body === null || typeof body !== "object" || Array.isArray(body)) {
-      return c.json({ error: "request body must be a JSON object" }, 400);
-    }
-    const record = body as Record<string, unknown>;
-    if (!("total" in record)) {
-      return c.json({ error: "total is required" }, 400);
-    }
-
-    let total: number | null;
-    if (record.total === null) {
-      total = null;
-    } else if (typeof record.total === "number" && Number.isInteger(record.total) && record.total > 0) {
-      total = record.total;
-    } else {
-      return c.json({ error: "total must be a positive integer or null" }, 400);
-    }
-
-    let startedAt: number | null = null;
-    if ("startedAt" in record && record.startedAt !== null && record.startedAt !== undefined) {
-      const raw = record.startedAt;
-      if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
-        startedAt = Math.trunc(raw);
-      } else if (typeof raw === "string" && raw.trim() !== "") {
-        const parsed = Date.parse(raw);
-        if (Number.isNaN(parsed)) {
-          return c.json({ error: "startedAt must be a valid timestamp or ISO date" }, 400);
-        }
-        startedAt = parsed;
-      } else {
-        return c.json({ error: "startedAt must be a valid timestamp or ISO date" }, 400);
-      }
-    }
-
-    if (total === null) {
-      clearImportConfig(deps.db);
-    } else {
-      const existing = getImportConfig(deps.db);
-      const resolvedStart = startedAt ?? existing.startedAt ?? now();
-      saveImportConfig(deps.db, total, resolvedStart);
-    }
-    return c.json(getImportStats(deps.db, now()));
   });
 
   app.get("/api/events", (c) => {

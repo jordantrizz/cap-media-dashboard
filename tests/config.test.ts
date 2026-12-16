@@ -11,7 +11,6 @@ describe("loadConfig", () => {
       retentionDays: 14,
       port: 8080,
       databasePath: "/data/dashboard.db",
-      importTotal: undefined,
     });
   });
 
@@ -23,14 +22,12 @@ describe("loadConfig", () => {
       RETENTION_DAYS: "30",
       PORT: "9090",
       DATABASE_PATH: "/tmp/dashboard.db",
-      IMPORT_TOTAL: "250",
     });
     expect(config.mediaServerUrl).toBe("https://media.example.test:9000");
     expect(config.pollIntervalSeconds).toBe(10);
     expect(config.retentionDays).toBe(30);
     expect(config.port).toBe(9090);
     expect(config.databasePath).toBe("/tmp/dashboard.db");
-    expect(config.importTotal).toBe(250);
   });
 
   test("rejects a missing secret without echoing any environment value", () => {
@@ -59,9 +56,6 @@ describe("loadConfig", () => {
     );
     expect(() => loadConfig({ MEDIA_SERVER_WEBHOOK_SECRET: "s", PORT: "70000" })).toThrow(
       "PORT must be an integer between 1 and 65535",
-    );
-    expect(() => loadConfig({ MEDIA_SERVER_WEBHOOK_SECRET: "s", IMPORT_TOTAL: "1.5" })).toThrow(
-      "IMPORT_TOTAL must be a positive integer",
     );
   });
 

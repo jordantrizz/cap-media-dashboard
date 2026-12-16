@@ -2,9 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { mkdirSync, rmSync } from "node:fs";
 import {
-  deleteSetting,
   getLatestSnapshot,
-  getSetting,
   getSnapshotsBetween,
   insertEvent,
   insertSnapshot,
@@ -12,7 +10,6 @@ import {
   markMissingJobsUnknown,
   openDatabase,
   pruneOldData,
-  setSetting,
   upsertJob,
   type SnapshotRecord,
 } from "../src/db";
@@ -154,17 +151,6 @@ describe("database storage", () => {
     expect((db.query("SELECT COUNT(*) AS n FROM snapshots").get() as any).n).toBe(1);
     expect((db.query("SELECT COUNT(*) AS n FROM events").get() as any).n).toBe(1);
     expect((db.query("SELECT COUNT(*) AS n FROM jobs").get() as any).n).toBe(1);
-  });
-
-  test("gets, sets, and deletes settings", () => {
-    const db = openDatabase(":memory:");
-    expect(getSetting(db, "importTotal")).toBeNull();
-    setSetting(db, "importTotal", "100");
-    expect(getSetting(db, "importTotal")).toBe("100");
-    setSetting(db, "importTotal", "200");
-    expect(getSetting(db, "importTotal")).toBe("200");
-    deleteSetting(db, "importTotal");
-    expect(getSetting(db, "importTotal")).toBeNull();
   });
 
   test("openDatabase migrates host memory columns on a legacy schema and creates parent directories", () => {
