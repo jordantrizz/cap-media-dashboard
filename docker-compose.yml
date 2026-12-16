@@ -1,0 +1,33 @@
+services:
+  dashboard:
+    build: .
+    image: cap-media-dashboard:local
+    restart: unless-stopped
+    ports:
+      - "${DASHBOARD_PORT:-8080}:8080"
+    environment:
+      MEDIA_SERVER_URL: ${MEDIA_SERVER_URL:-http://cap-media-server:3456}
+      MEDIA_SERVER_WEBHOOK_SECRET: ${MEDIA_SERVER_WEBHOOK_SECRET}
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-5}
+      RETENTION_DAYS: ${RETENTION_DAYS:-14}
+      PORT: 8080
+      DATABASE_PATH: /data/dashboard.db
+      IMPORT_TOTAL: ${IMPORT_TOTAL:-}
+    volumes:
+      - dashboard-data:/data
+    networks:
+      - cap
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  dashboard-data:
+
+networks:
+  cap:
+    external: true
+    name: ${CAP_NETWORK:-cap-network}
