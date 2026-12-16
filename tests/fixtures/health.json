@@ -2,13 +2,21 @@
   "status": "ok",
   "mediaEngine": {
     "available": true,
-    "version": "1.4.0",
-    "encoder": "libx264"
+    "name": "mediabunny-server",
+    "version": "node-av"
   },
   "videoEncoder": {
-    "available": true,
-    "version": "6.1.1",
-    "encoder": "h264_videotoolbox"
+    "active": "nvenc",
+    "nvenc": {
+      "attempts": 4,
+      "fallbacks": 1,
+      "lastAttempt": {
+        "job": "process",
+        "at": "2026-12-16T11:59:00.000Z",
+        "fellBack": true,
+        "reason": "encoder unavailable"
+      }
+    }
   },
   "system": {
     "cpuCount": 8,
@@ -35,6 +43,19 @@
     "memoryUsagePercent": 75
   },
   "runtime": {
+    "draining": false,
+    "runsAsUid": 1000,
+    "probeWorkers": {
+      "started": 2,
+      "recycled": 0,
+      "memoryKills": 0,
+      "timeoutKills": 0,
+      "running": 2,
+      "idle": 1,
+      "waiting": 0
+    },
+    "shutdownGraceMs": 30000,
+    "processUptimeSeconds": 3600,
     "activeJobs": 2,
     "jobsInMemory": 5,
     "jobTotals": {
@@ -48,11 +69,32 @@
     "backgroundTasks": 1,
     "inFlightRequests": 0,
     "slots": {
-      "active": 2,
-      "max": 4,
-      "effectiveMax": 3
+      "video": {
+        "active": 2,
+        "max": 4,
+        "effectiveMax": 3
+      },
+      "directVideo": {
+        "active": 1,
+        "max": 2
+      },
+      "audio": {
+        "active": 0,
+        "max": 2
+      },
+      "probe": {
+        "active": 1,
+        "max": 3
+      }
     },
-    "probeWorkers": 1,
-    "draining": false
+    "tempDir": {
+      "path": "/tmp",
+      "files": 2,
+      "bytes": 1024
+    },
+    "mediaTransferCache": {
+      "entries": 1,
+      "bytes": 2048
+    }
   }
 }

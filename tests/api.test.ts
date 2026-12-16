@@ -26,10 +26,39 @@ function snap(ts: number, overrides: Partial<SnapshotRecord> = {}): SnapshotReco
     host_mem_free_mb: 2048,
     host_mem_usage_percent: 50,
     load_1m: 0.5,
+    load_5m: 1,
+    load_15m: 0.5,
+    host_cpu_count: 8,
+    host_uptime_s: 172800,
+    cpu_count: 8,
     rss_mb: 100,
+    heap_mb: 60,
     container_mem_mb: 200,
+    container_mem_working_set_mb: 180,
+    container_mem_cache_mb: 20,
     container_mem_limit_mb: 1024,
     throttle_reason: null,
+    configured_max: 4,
+    direct_video_active: 0,
+    direct_video_max: 1,
+    probe_active: 0,
+    probe_max: 2,
+    probe_workers_running: 1,
+    probe_workers_idle: 1,
+    probe_workers_waiting: 0,
+    audio_active: 0,
+    audio_max: 2,
+    media_engine_available: 1,
+    media_engine_name: "mediabunny-server",
+    media_engine_version: "node-av",
+    video_encoder_active: "libx264",
+    nvenc_attempts: null,
+    nvenc_fallbacks: null,
+    nvenc_last_fallback: null,
+    active_subprocesses: 0,
+    background_tasks: 0,
+    in_flight_requests: 0,
+    draining: 0,
     totals_created: 5,
     totals_completed: 2,
     totals_errored: 0,
@@ -111,6 +140,13 @@ describe("API routes", () => {
     const app = createApp({ db, now: () => NOW });
     const body = await (await app.request("/api/now")).json();
     expect(body.snapshot.ts).toBe(NOW - 1000);
+    expect(body.snapshot.load_5m).toBe(1);
+    expect(body.snapshot.host_cpu_count).toBe(8);
+    expect(body.snapshot.container_mem_working_set_mb).toBe(180);
+    expect(body.snapshot.probe_workers_running).toBe(1);
+    expect(body.snapshot.media_engine_version).toBe("node-av");
+    expect(body.snapshot.active_subprocesses).toBe(0);
+    expect(body.snapshot.draining).toBe(0);
     expect(body.activeJobs).toHaveLength(2);
     const stale = body.activeJobs.find((j: any) => j.jobId === "job-stale");
     expect(stale.stalling).toBe(true);
@@ -140,7 +176,16 @@ describe("API routes", () => {
     const bucketA = alignedNow - 120_000;
     const bucketB = alignedNow - 60_000;
     insertSnapshot(db, snap(bucketA, { cpu_pressure: 0.2, active_jobs: 1, host_mem_usage_percent: 40 }));
-    insertSnapshot(db, snap(bucketA + 1000, { cpu_pressure: 0.4, active_jobs: 3, host_mem_usage_percent: 60 }));
+    insertSnapshot(
+      db,
+      snap(bucketA + 1000, {
+        cpu_pressure: 0.4,
+        active_jobs: 3,
+        host_mem_usage_percent: 60,
+        load_5m: 3,
+        container_mem_working_set_mb: 200,
+      }),
+    );
     insertSnapshot(db, snap(bucketB, { cpu_pressure: 0.6, active_jobs: 5, host_mem_usage_percent: 70 }));
     upsertJob(
       db,
@@ -163,6 +208,18 @@ describe("API routes", () => {
     expect(body.points[0].activeJobs).toBeCloseTo(2);
     expect(body.points[0].cpuPressure).toBeCloseTo(0.3);
     expect(body.points[0].hostMemUsagePercent).toBeCloseTo(50);
+    expect(body.points[0].load5m).toBeCloseTo(2);
+    expect(body.points[0].load15m).toBeCloseTo(0.5);
+    expect(body.points[0].hostCpuCount).toBeCloseTo(8);
+    expect(body.points[0].containerMemWorkingSetMb).toBeCloseTo(190);
+    expect(body.points[0].heapMb).toBeCloseTo(60);
+    expect(body.points[0].directVideoMax).toBeCloseTo(1);
+    expect(body.points[0].probeMax).toBeCloseTo(2);
+    expect(body.points[0].audioMax).toBeCloseTo(2);
+    expect(body.points[0].mediaEngineVersion).toBe("node-av");
+    expect(body.points[0].videoEncoderActive).toBe("libx264");
+    expect(body.points[0].activeSubprocesses).toBeCloseTo(0);
+    expect(body.points[0].draining).toBe(0);
     expect(body.points[0].completed).toBe(1);
     expect(body.points[0].errored).toBe(0);
     expect(body.points[1].ts).toBe(bucketB);

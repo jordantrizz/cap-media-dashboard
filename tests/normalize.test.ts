@@ -24,10 +24,39 @@ describe("normalizeSnapshot", () => {
       host_mem_free_mb: 900,
       host_mem_usage_percent: 75,
       load_1m: 1.25,
+      load_5m: 1.1,
+      load_15m: 0.9,
+      host_cpu_count: 16,
+      host_uptime_s: 86400,
+      cpu_count: 8,
       rss_mb: 220.5,
+      heap_mb: 120.2,
       container_mem_mb: 512,
+      container_mem_working_set_mb: 480,
+      container_mem_cache_mb: 32,
       container_mem_limit_mb: 2048,
       throttle_reason: "cpu",
+      configured_max: 4,
+      direct_video_active: 1,
+      direct_video_max: 2,
+      probe_active: 1,
+      probe_max: 3,
+      probe_workers_running: 2,
+      probe_workers_idle: 1,
+      probe_workers_waiting: 0,
+      audio_active: 0,
+      audio_max: 2,
+      media_engine_available: 1,
+      media_engine_name: "mediabunny-server",
+      media_engine_version: "node-av",
+      video_encoder_active: "nvenc",
+      nvenc_attempts: 4,
+      nvenc_fallbacks: 1,
+      nvenc_last_fallback: 1,
+      active_subprocesses: 2,
+      background_tasks: 1,
+      in_flight_requests: 0,
+      draining: 0,
       totals_created: 12,
       totals_completed: 8,
       totals_errored: 1,
@@ -46,6 +75,56 @@ describe("normalizeSnapshot", () => {
     expect(snapshot.host_mem_total_mb).toBeNull();
     expect(snapshot.host_mem_free_mb).toBeNull();
     expect(snapshot.host_mem_usage_percent).toBeNull();
+    expect(snapshot.load_5m).toBeNull();
+    expect(snapshot.load_15m).toBeNull();
+    expect(snapshot.host_cpu_count).toBeNull();
+    expect(snapshot.container_mem_working_set_mb).toBeNull();
+    expect(snapshot.direct_video_active).toBeNull();
+    expect(snapshot.probe_max).toBeNull();
+    expect(snapshot.audio_max).toBeNull();
+    expect(snapshot.media_engine_available).toBeNull();
+    expect(snapshot.media_engine_version).toBeNull();
+    expect(snapshot.video_encoder_active).toBeNull();
+    expect(snapshot.draining).toBeNull();
+  });
+
+  test("parses nested runtime slots per pool", () => {
+    const snapshot = normalizeSnapshot(
+      {
+        status: "ok",
+        runtime: {
+          activeSubprocesses: 3,
+          backgroundTasks: 2,
+          inFlightRequests: 1,
+          draining: true,
+          probeWorkers: { started: 4, recycled: 1, memoryKills: 0, timeoutKills: 0, running: 3, idle: 2, waiting: 1 },
+          slots: {
+            video: { active: 3, max: 5, effectiveMax: 2 },
+            directVideo: { active: 1, max: 2 },
+            audio: { active: 1, max: 3 },
+            probe: { active: 2, max: 4 },
+          },
+        },
+      },
+      {},
+      350,
+    );
+    expect(snapshot.slots_active).toBe(3);
+    expect(snapshot.slots_max).toBe(5);
+    expect(snapshot.slots_effective_max).toBe(2);
+    expect(snapshot.direct_video_active).toBe(1);
+    expect(snapshot.direct_video_max).toBe(2);
+    expect(snapshot.probe_active).toBe(2);
+    expect(snapshot.probe_max).toBe(4);
+    expect(snapshot.audio_active).toBe(1);
+    expect(snapshot.audio_max).toBe(3);
+    expect(snapshot.probe_workers_running).toBe(3);
+    expect(snapshot.probe_workers_idle).toBe(2);
+    expect(snapshot.probe_workers_waiting).toBe(1);
+    expect(snapshot.active_subprocesses).toBe(3);
+    expect(snapshot.background_tasks).toBe(2);
+    expect(snapshot.in_flight_requests).toBe(1);
+    expect(snapshot.draining).toBe(1);
   });
 
   test("handles wrong types and coerces numeric strings", () => {
@@ -78,7 +157,7 @@ describe("normalizeSnapshot", () => {
     expect(snapshot.throttle_reason).toBeNull();
   });
 
-  test("falls back to health runtime slots and resources when video fields are absent", () => {
+  test("falls back to flat health runtime slots and resources when video fields are absent", () => {
     const snapshot = normalizeSnapshot(
       {
         status: "draining",

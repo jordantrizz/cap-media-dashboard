@@ -22,16 +22,103 @@ export interface SnapshotRecord {
   host_mem_free_mb: number | null;
   host_mem_usage_percent: number | null;
   load_1m: number | null;
+  load_5m: number | null;
+  load_15m: number | null;
+  host_cpu_count: number | null;
+  host_uptime_s: number | null;
+  cpu_count: number | null;
   rss_mb: number | null;
+  heap_mb: number | null;
   container_mem_mb: number | null;
+  container_mem_working_set_mb: number | null;
+  container_mem_cache_mb: number | null;
   container_mem_limit_mb: number | null;
   throttle_reason: string | null;
+  configured_max: number | null;
+  direct_video_active: number | null;
+  direct_video_max: number | null;
+  probe_active: number | null;
+  probe_max: number | null;
+  probe_workers_running: number | null;
+  probe_workers_idle: number | null;
+  probe_workers_waiting: number | null;
+  audio_active: number | null;
+  audio_max: number | null;
+  media_engine_available: number | null;
+  media_engine_name: string | null;
+  media_engine_version: string | null;
+  video_encoder_active: string | null;
+  nvenc_attempts: number | null;
+  nvenc_fallbacks: number | null;
+  nvenc_last_fallback: number | null;
+  active_subprocesses: number | null;
+  background_tasks: number | null;
+  in_flight_requests: number | null;
+  draining: number | null;
   totals_created: number | null;
   totals_completed: number | null;
   totals_errored: number | null;
   totals_cancelled: number | null;
   totals_expired: number | null;
 }
+
+const SNAPSHOT_COLUMNS = [
+  "ts",
+  "instance_id",
+  "pid",
+  "process_uptime_s",
+  "status",
+  "active_jobs",
+  "jobs_in_memory",
+  "slots_active",
+  "slots_max",
+  "slots_effective_max",
+  "can_accept",
+  "cpu_pressure",
+  "memory_pressure",
+  "host_mem_total_mb",
+  "host_mem_free_mb",
+  "host_mem_usage_percent",
+  "load_1m",
+  "load_5m",
+  "load_15m",
+  "host_cpu_count",
+  "host_uptime_s",
+  "cpu_count",
+  "rss_mb",
+  "heap_mb",
+  "container_mem_mb",
+  "container_mem_working_set_mb",
+  "container_mem_cache_mb",
+  "container_mem_limit_mb",
+  "throttle_reason",
+  "configured_max",
+  "direct_video_active",
+  "direct_video_max",
+  "probe_active",
+  "probe_max",
+  "probe_workers_running",
+  "probe_workers_idle",
+  "probe_workers_waiting",
+  "audio_active",
+  "audio_max",
+  "media_engine_available",
+  "media_engine_name",
+  "media_engine_version",
+  "video_encoder_active",
+  "nvenc_attempts",
+  "nvenc_fallbacks",
+  "nvenc_last_fallback",
+  "active_subprocesses",
+  "background_tasks",
+  "in_flight_requests",
+  "draining",
+  "totals_created",
+  "totals_completed",
+  "totals_errored",
+  "totals_cancelled",
+  "totals_expired",
+] as const satisfies readonly (keyof SnapshotRecord)[];
 
 export interface JobRecord {
   job_id: string;
@@ -77,9 +164,20 @@ CREATE TABLE IF NOT EXISTS snapshots (
   can_accept INTEGER,
   cpu_pressure REAL, memory_pressure REAL,
   host_mem_total_mb REAL, host_mem_free_mb REAL, host_mem_usage_percent REAL,
-  load_1m REAL,
-  rss_mb REAL, container_mem_mb REAL, container_mem_limit_mb REAL,
+  load_1m REAL, load_5m REAL, load_15m REAL,
+  host_cpu_count INTEGER, host_uptime_s INTEGER, cpu_count INTEGER,
+  rss_mb REAL, heap_mb REAL,
+  container_mem_mb REAL, container_mem_working_set_mb REAL,
+  container_mem_cache_mb REAL, container_mem_limit_mb REAL,
   throttle_reason TEXT,
+  configured_max INTEGER,
+  direct_video_active INTEGER, direct_video_max INTEGER,
+  probe_active INTEGER, probe_max INTEGER,
+  probe_workers_running INTEGER, probe_workers_idle INTEGER, probe_workers_waiting INTEGER,
+  audio_active INTEGER, audio_max INTEGER,
+  media_engine_available INTEGER, media_engine_name TEXT, media_engine_version TEXT,
+  video_encoder_active TEXT, nvenc_attempts INTEGER, nvenc_fallbacks INTEGER, nvenc_last_fallback INTEGER,
+  active_subprocesses INTEGER, background_tasks INTEGER, in_flight_requests INTEGER, draining INTEGER,
   totals_created INTEGER, totals_completed INTEGER, totals_errored INTEGER,
   totals_cancelled INTEGER, totals_expired INTEGER
 );
@@ -119,6 +217,41 @@ function addSnapshotColumnIfMissing(db: Database, column: string, definition: st
   db.exec(`ALTER TABLE snapshots ADD COLUMN ${column} ${definition}`);
 }
 
+const ADDED_SNAPSHOT_COLUMNS: [string, string][] = [
+  ["host_mem_total_mb", "REAL"],
+  ["host_mem_free_mb", "REAL"],
+  ["host_mem_usage_percent", "REAL"],
+  ["load_5m", "REAL"],
+  ["load_15m", "REAL"],
+  ["host_cpu_count", "INTEGER"],
+  ["host_uptime_s", "INTEGER"],
+  ["cpu_count", "INTEGER"],
+  ["heap_mb", "REAL"],
+  ["container_mem_working_set_mb", "REAL"],
+  ["container_mem_cache_mb", "REAL"],
+  ["configured_max", "INTEGER"],
+  ["direct_video_active", "INTEGER"],
+  ["direct_video_max", "INTEGER"],
+  ["probe_active", "INTEGER"],
+  ["probe_max", "INTEGER"],
+  ["probe_workers_running", "INTEGER"],
+  ["probe_workers_idle", "INTEGER"],
+  ["probe_workers_waiting", "INTEGER"],
+  ["audio_active", "INTEGER"],
+  ["audio_max", "INTEGER"],
+  ["media_engine_available", "INTEGER"],
+  ["media_engine_name", "TEXT"],
+  ["media_engine_version", "TEXT"],
+  ["video_encoder_active", "TEXT"],
+  ["nvenc_attempts", "INTEGER"],
+  ["nvenc_fallbacks", "INTEGER"],
+  ["nvenc_last_fallback", "INTEGER"],
+  ["active_subprocesses", "INTEGER"],
+  ["background_tasks", "INTEGER"],
+  ["in_flight_requests", "INTEGER"],
+  ["draining", "INTEGER"],
+];
+
 export function openDatabase(path: string): Database {
   if (path !== ":memory:") {
     mkdirSync(dirname(path), { recursive: true });
@@ -129,53 +262,17 @@ export function openDatabase(path: string): Database {
   }
   db.exec("PRAGMA busy_timeout = 5000;");
   db.exec(SCHEMA);
-  addSnapshotColumnIfMissing(db, "host_mem_total_mb", "REAL");
-  addSnapshotColumnIfMissing(db, "host_mem_free_mb", "REAL");
-  addSnapshotColumnIfMissing(db, "host_mem_usage_percent", "REAL");
+  for (const [column, definition] of ADDED_SNAPSHOT_COLUMNS) {
+    addSnapshotColumnIfMissing(db, column, definition);
+  }
   return db;
 }
 
 export function insertSnapshot(db: Database, snapshot: SnapshotRecord): void {
+  const placeholders = SNAPSHOT_COLUMNS.map(() => "?").join(", ");
   db.prepare(
-    `INSERT OR REPLACE INTO snapshots (
-      ts, instance_id, pid, process_uptime_s, status,
-      active_jobs, jobs_in_memory,
-      slots_active, slots_max, slots_effective_max, can_accept,
-      cpu_pressure, memory_pressure,
-      host_mem_total_mb, host_mem_free_mb, host_mem_usage_percent,
-      load_1m,
-      rss_mb, container_mem_mb, container_mem_limit_mb,
-      throttle_reason,
-      totals_created, totals_completed, totals_errored, totals_cancelled, totals_expired
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    snapshot.ts,
-    snapshot.instance_id,
-    snapshot.pid,
-    snapshot.process_uptime_s,
-    snapshot.status,
-    snapshot.active_jobs,
-    snapshot.jobs_in_memory,
-    snapshot.slots_active,
-    snapshot.slots_max,
-    snapshot.slots_effective_max,
-    snapshot.can_accept,
-    snapshot.cpu_pressure,
-    snapshot.memory_pressure,
-    snapshot.host_mem_total_mb,
-    snapshot.host_mem_free_mb,
-    snapshot.host_mem_usage_percent,
-    snapshot.load_1m,
-    snapshot.rss_mb,
-    snapshot.container_mem_mb,
-    snapshot.container_mem_limit_mb,
-    snapshot.throttle_reason,
-    snapshot.totals_created,
-    snapshot.totals_completed,
-    snapshot.totals_errored,
-    snapshot.totals_cancelled,
-    snapshot.totals_expired,
-  );
+    `INSERT OR REPLACE INTO snapshots (${SNAPSHOT_COLUMNS.join(", ")}) VALUES (${placeholders})`,
+  ).run(...SNAPSHOT_COLUMNS.map((column) => snapshot[column]));
 }
 
 export function getLatestSnapshot(db: Database): SnapshotRecord | null {

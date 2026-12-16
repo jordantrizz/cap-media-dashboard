@@ -54,17 +54,30 @@ export function normalizeSnapshot(health: unknown, video: unknown, ts: number): 
   const videoObj = asObject(video);
   const system = asObject(field(healthObj, "system"));
   const healthRuntime = asObject(field(healthObj, "runtime"));
+  const videoRuntime = asObject(field(videoObj, "runtime"));
+  const runtime = healthRuntime ?? videoRuntime;
   const videoResources = asObject(field(videoObj, "resources"));
   const resourceValue = (key: string): unknown => field(videoResources, key) ?? field(system, key);
-  const slots = asObject(field(healthRuntime, "slots"));
-  const totals = asObject(field(healthRuntime, "jobTotals"));
+  const slots = asObject(field(runtime, "slots"));
+  const videoSlots = asObject(field(slots, "video"));
+  const directVideoSlots = asObject(field(slots, "directVideo"));
+  const probeSlots = asObject(field(slots, "probe"));
+  const audioSlots = asObject(field(slots, "audio"));
+  const totals = asObject(field(runtime, "jobTotals"));
+  const probeWorkers = asObject(field(runtime, "probeWorkers"));
+  const mediaEngine = asObject(field(healthObj, "mediaEngine"));
+  const videoEncoder = asObject(field(healthObj, "videoEncoder"));
+  const nvenc = asObject(field(videoEncoder, "nvenc"));
+  const nvencLastAttempt = asObject(field(nvenc, "lastAttempt"));
 
   const activeVideoProcesses = int(field(videoObj, "activeVideoProcesses"));
   const configuredMax = int(resourceValue("configuredMax"));
   const effectiveMax = int(resourceValue("effectiveMax"));
-  const runtimeSlotsActive = int(field(slots, "active"));
-  const runtimeSlotsMax = int(field(slots, "max"));
-  const runtimeSlotsEffectiveMax = int(field(slots, "effectiveMax"));
+  // Runtime slots are nested per operation pool; keep the old flat shape as a fallback.
+  const runtimeSlotsActive = int(field(videoSlots, "active")) ?? int(field(slots, "active"));
+  const runtimeSlotsMax = int(field(videoSlots, "max")) ?? int(field(slots, "max"));
+  const runtimeSlotsEffectiveMax =
+    int(field(videoSlots, "effectiveMax")) ?? int(field(slots, "effectiveMax"));
   const hostMemTotalMb = num(field(system, "totalMemoryMB"));
   const hostMemFreeMb = num(field(system, "freeMemoryMB"));
   let hostMemUsagePercent = num(field(system, "memoryUsagePercent"));
@@ -76,13 +89,15 @@ export function normalizeSnapshot(health: unknown, video: unknown, ts: number): 
     ts,
     instance_id: str(field(videoObj, "instanceId")) ?? str(field(healthObj, "instanceId")),
     pid: int(field(videoObj, "pid")) ?? int(field(healthObj, "pid")),
-    process_uptime_s: int(field(system, "processUptimeSeconds")),
+    process_uptime_s:
+      int(field(system, "processUptimeSeconds")) ?? int(field(runtime, "processUptimeSeconds")),
     status: normalizeStatus(field(healthObj, "status")),
-    active_jobs: int(field(healthRuntime, "activeJobs")) ?? activeVideoProcesses,
-    jobs_in_memory: int(field(healthRuntime, "jobsInMemory")),
+    active_jobs: int(field(runtime, "activeJobs")) ?? activeVideoProcesses,
+    jobs_in_memory: int(field(runtime, "jobsInMemory")),
     slots_active: activeVideoProcesses ?? runtimeSlotsActive,
     slots_max: int(field(videoObj, "maxConcurrentVideoProcesses")) ?? runtimeSlotsMax ?? configuredMax,
-    slots_effective_max: int(field(videoObj, "effectiveMaxVideoProcesses")) ?? runtimeSlotsEffectiveMax ?? effectiveMax,
+    slots_effective_max:
+      int(field(videoObj, "effectiveMaxVideoProcesses")) ?? runtimeSlotsEffectiveMax ?? effectiveMax,
     can_accept: boolInt(field(videoObj, "canAcceptNewVideoProcess")),
     cpu_pressure: num(resourceValue("cpuPressure")),
     memory_pressure: num(resourceValue("memoryPressure")),
@@ -90,10 +105,43 @@ export function normalizeSnapshot(health: unknown, video: unknown, ts: number): 
     host_mem_free_mb: hostMemFreeMb,
     host_mem_usage_percent: hostMemUsagePercent,
     load_1m: num(resourceValue("loadAvg1m")),
+    load_5m: num(field(system, "loadAvg5m")),
+    load_15m: num(field(system, "loadAvg15m")),
+    host_cpu_count: int(resourceValue("hostCpuCount")),
+    host_uptime_s: int(field(system, "uptimeSeconds")),
+    cpu_count: int(resourceValue("cpuCount")),
     rss_mb: num(resourceValue("processRssMB")),
+    heap_mb: num(resourceValue("processHeapMB")),
     container_mem_mb: num(resourceValue("containerMemoryUsageMB")),
+    container_mem_working_set_mb: num(resourceValue("containerMemoryWorkingSetMB")),
+    container_mem_cache_mb: num(resourceValue("containerMemoryReclaimableCacheMB")),
     container_mem_limit_mb: num(resourceValue("containerMemoryLimitMB")),
     throttle_reason: str(resourceValue("throttleReason")),
+    configured_max: configuredMax,
+    direct_video_active:
+      int(field(videoObj, "activeDirectVideoProcesses")) ?? int(field(directVideoSlots, "active")),
+    direct_video_max:
+      int(field(videoObj, "maxConcurrentDirectVideoProcesses")) ?? int(field(directVideoSlots, "max")),
+    probe_active:
+      int(field(videoObj, "activeProbeProcesses")) ?? int(field(probeSlots, "active")),
+    probe_max: int(field(probeSlots, "max")),
+    probe_workers_running:
+      int(field(probeWorkers, "running")) ?? int(field(runtime, "probeWorkers")),
+    probe_workers_idle: int(field(probeWorkers, "idle")),
+    probe_workers_waiting: int(field(probeWorkers, "waiting")),
+    audio_active: int(field(audioSlots, "active")),
+    audio_max: int(field(audioSlots, "max")),
+    media_engine_available: boolInt(field(mediaEngine, "available")),
+    media_engine_name: str(field(mediaEngine, "name")),
+    media_engine_version: str(field(mediaEngine, "version")),
+    video_encoder_active: str(field(videoEncoder, "active")) ?? str(field(videoEncoder, "encoder")),
+    nvenc_attempts: int(field(nvenc, "attempts")),
+    nvenc_fallbacks: int(field(nvenc, "fallbacks")),
+    nvenc_last_fallback: boolInt(field(nvencLastAttempt, "fellBack")),
+    active_subprocesses: int(field(runtime, "activeSubprocesses")),
+    background_tasks: int(field(runtime, "backgroundTasks")),
+    in_flight_requests: int(field(runtime, "inFlightRequests")),
+    draining: boolInt(field(runtime, "draining")),
     totals_created: int(field(totals, "created")),
     totals_completed: int(field(totals, "completed")),
     totals_errored: int(field(totals, "errored")),

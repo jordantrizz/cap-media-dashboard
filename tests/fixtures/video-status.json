@@ -18,6 +18,8 @@
     "processHeapMB": 120.2,
     "processRssLimitMB": 1024,
     "containerMemoryUsageMB": 512,
+    "containerMemoryWorkingSetMB": 480,
+    "containerMemoryReclaimableCacheMB": 32,
     "containerMemoryLimitMB": 2048,
     "memoryPressure": 0.25,
     "configuredMax": 4,
@@ -49,6 +51,19 @@
     }
   ],
   "runtime": {
+    "draining": false,
+    "runsAsUid": 1000,
+    "probeWorkers": {
+      "started": 2,
+      "recycled": 0,
+      "memoryKills": 0,
+      "timeoutKills": 0,
+      "running": 2,
+      "idle": 1,
+      "waiting": 0
+    },
+    "shutdownGraceMs": 30000,
+    "processUptimeSeconds": 3600,
     "activeJobs": 2,
     "jobsInMemory": 5,
     "jobTotals": {
@@ -62,11 +77,32 @@
     "backgroundTasks": 1,
     "inFlightRequests": 0,
     "slots": {
-      "active": 2,
-      "max": 4,
-      "effectiveMax": 3
+      "video": {
+        "active": 2,
+        "max": 4,
+        "effectiveMax": 3
+      },
+      "directVideo": {
+        "active": 1,
+        "max": 2
+      },
+      "audio": {
+        "active": 0,
+        "max": 2
+      },
+      "probe": {
+        "active": 1,
+        "max": 3
+      }
     },
-    "probeWorkers": 1,
-    "draining": false
+    "tempDir": {
+      "path": "/tmp",
+      "files": 2,
+      "bytes": 1024
+    },
+    "mediaTransferCache": {
+      "entries": 1,
+      "bytes": 2048
+    }
   }
 }

@@ -85,9 +85,11 @@ The secret is loaded once by the server-side poller and is never returned by any
 
 ## Metric sources
 
-- **Host memory and host memory pressure** come from the media server's `/health` `system.totalMemoryMB`, `freeMemoryMB`, and `memoryUsagePercent` fields. The media server reads these from the host OS (`node:os`), so they describe the host running the `cap-media-server` container, not the dashboard container. If `memoryUsagePercent` is missing, the dashboard derives it from total and free memory.
-- **Container memory**, Cap's `memoryPressure`, and (when cgroup CPU data is available) `cpuPressure` are the media server container's own cgroup-based values used for its throttling decisions. The dashboard stores them in SQLite and exposes them in the API for context, but the capacity cards and memory pressure chart use the host-level memory values.
-- **Host load average** (`loadAvg1m`) is reported by `os.loadavg()` from the host kernel. Slot counts, `effectiveMax`, and `throttleReason` come from the media server's runtime status.
+- **Host values** come from the media server's `/health` `system` fields: `loadAvg1m`, `loadAvg5m`, `loadAvg15m`, `hostCpuCount`, `uptimeSeconds`, `totalMemoryMB`, `freeMemoryMB`, and `memoryUsagePercent`. The media server reads these from the host OS (`node:os`), so they describe the host running the `cap-media-server` container, not the dashboard container. If `memoryUsagePercent` is missing, the dashboard derives it from total and free memory.
+- **Container values** come from the media server container's cgroup and process metrics in `system` (and `/video/status` `resources`): `cpuCount` (the container CPU limit), `cpuPressure`, `containerMemoryUsageMB`, `containerMemoryWorkingSetMB`, `containerMemoryReclaimableCacheMB`, `containerMemoryLimitMB`, `memoryPressure`, `processRssMB`, `processHeapMB`, and `processRssLimitMB`. These are the values the media server uses for its throttling decisions.
+- **Capacity and runtime** come from the media server's runtime report: nested `slots.video`, `slots.directVideo`, `slots.audio`, and `slots.probe`, plus `jobTotals`, `activeSubprocesses`, `backgroundTasks`, `inFlightRequests`, `jobsInMemory`, `draining`, and `probeWorkers`. `configuredMax`, `effectiveMax`, and `throttleReason` come from `SystemResources`; the top-level `/video/status` fields are used for video process counts when present.
+- **Engine status** comes from `/health` `mediaEngine` (`available`, `name`, `version`) and `videoEncoder` (`active` encoder and `nvenc` attempt/fallback counters).
+- **Throttle thresholds** shown as tick marks on the container bars come from Cap: CPU throttles at 80% and rejects at 95%; memory throttles at 85% and rejects at 90%.
 
 ## Security
 

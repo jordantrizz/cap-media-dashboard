@@ -188,10 +188,42 @@ export interface HistoryPoint {
   slotsEffectiveMax: number | null;
   cpuPressure: number | null;
   memoryPressure: number | null;
+  hostMemTotalMb: number | null;
+  hostMemFreeMb: number | null;
   hostMemUsagePercent: number | null;
   load1m: number | null;
+  load5m: number | null;
+  load15m: number | null;
+  hostCpuCount: number | null;
+  hostUptimeS: number | null;
+  cpuCount: number | null;
   rssMb: number | null;
+  heapMb: number | null;
   containerMemMb: number | null;
+  containerMemWorkingSetMb: number | null;
+  containerMemCacheMb: number | null;
+  containerMemLimitMb: number | null;
+  configuredMax: number | null;
+  directVideoActive: number | null;
+  directVideoMax: number | null;
+  probeActive: number | null;
+  probeMax: number | null;
+  probeWorkersRunning: number | null;
+  probeWorkersIdle: number | null;
+  probeWorkersWaiting: number | null;
+  audioActive: number | null;
+  audioMax: number | null;
+  mediaEngineAvailable: number | null;
+  mediaEngineName: string | null;
+  mediaEngineVersion: string | null;
+  videoEncoderActive: string | null;
+  nvencAttempts: number | null;
+  nvencFallbacks: number | null;
+  nvencLastFallback: number | null;
+  activeSubprocesses: number | null;
+  backgroundTasks: number | null;
+  inFlightRequests: number | null;
+  draining: number | null;
   completed: number;
   errored: number;
 }
@@ -246,6 +278,7 @@ export function getHistory(db: Database, range: RangeKey, now: number): HistoryR
     .sort(([a], [b]) => a - b)
     .map(([bucket, entry]) => {
       const s = entry.snapshots;
+      const latest = s[s.length - 1];
       return {
         ts: bucket,
         samples: s.length,
@@ -256,10 +289,42 @@ export function getHistory(db: Database, range: RangeKey, now: number): HistoryR
         slotsEffectiveMax: avg(s.map((row) => row.slots_effective_max)),
         cpuPressure: avg(s.map((row) => row.cpu_pressure)),
         memoryPressure: avg(s.map((row) => row.memory_pressure)),
+        hostMemTotalMb: avg(s.map((row) => row.host_mem_total_mb)),
+        hostMemFreeMb: avg(s.map((row) => row.host_mem_free_mb)),
         hostMemUsagePercent: avg(s.map((row) => row.host_mem_usage_percent)),
         load1m: avg(s.map((row) => row.load_1m)),
+        load5m: avg(s.map((row) => row.load_5m)),
+        load15m: avg(s.map((row) => row.load_15m)),
+        hostCpuCount: avg(s.map((row) => row.host_cpu_count)),
+        hostUptimeS: avg(s.map((row) => row.host_uptime_s)),
+        cpuCount: avg(s.map((row) => row.cpu_count)),
         rssMb: avg(s.map((row) => row.rss_mb)),
+        heapMb: avg(s.map((row) => row.heap_mb)),
         containerMemMb: avg(s.map((row) => row.container_mem_mb)),
+        containerMemWorkingSetMb: avg(s.map((row) => row.container_mem_working_set_mb)),
+        containerMemCacheMb: avg(s.map((row) => row.container_mem_cache_mb)),
+        containerMemLimitMb: avg(s.map((row) => row.container_mem_limit_mb)),
+        configuredMax: avg(s.map((row) => row.configured_max)),
+        directVideoActive: avg(s.map((row) => row.direct_video_active)),
+        directVideoMax: avg(s.map((row) => row.direct_video_max)),
+        probeActive: avg(s.map((row) => row.probe_active)),
+        probeMax: avg(s.map((row) => row.probe_max)),
+        probeWorkersRunning: avg(s.map((row) => row.probe_workers_running)),
+        probeWorkersIdle: avg(s.map((row) => row.probe_workers_idle)),
+        probeWorkersWaiting: avg(s.map((row) => row.probe_workers_waiting)),
+        audioActive: avg(s.map((row) => row.audio_active)),
+        audioMax: avg(s.map((row) => row.audio_max)),
+        mediaEngineAvailable: latest?.media_engine_available ?? null,
+        mediaEngineName: latest?.media_engine_name ?? null,
+        mediaEngineVersion: latest?.media_engine_version ?? null,
+        videoEncoderActive: latest?.video_encoder_active ?? null,
+        nvencAttempts: avg(s.map((row) => row.nvenc_attempts)),
+        nvencFallbacks: avg(s.map((row) => row.nvenc_fallbacks)),
+        nvencLastFallback: latest?.nvenc_last_fallback ?? null,
+        activeSubprocesses: avg(s.map((row) => row.active_subprocesses)),
+        backgroundTasks: avg(s.map((row) => row.background_tasks)),
+        inFlightRequests: avg(s.map((row) => row.in_flight_requests)),
+        draining: latest?.draining ?? null,
         completed: entry.completed,
         errored: entry.errored,
       };

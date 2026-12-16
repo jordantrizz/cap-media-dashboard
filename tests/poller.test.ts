@@ -57,6 +57,18 @@ describe("pollOnce", () => {
     const snapshot = getLatestSnapshot(db);
     expect(snapshot?.status).toBe("ok");
     expect(snapshot?.slots_active).toBe(2);
+    expect(snapshot?.slots_effective_max).toBe(3);
+    expect(snapshot?.host_mem_usage_percent).toBe(75);
+    expect(snapshot?.container_mem_working_set_mb).toBe(480);
+    expect(snapshot?.container_mem_limit_mb).toBe(2048);
+    expect(snapshot?.load_5m).toBe(1.1);
+    expect(snapshot?.direct_video_active).toBe(1);
+    expect(snapshot?.probe_max).toBe(3);
+    expect(snapshot?.probe_workers_running).toBe(2);
+    expect(snapshot?.audio_max).toBe(2);
+    expect(snapshot?.media_engine_available).toBe(1);
+    expect(snapshot?.video_encoder_active).toBe("nvenc");
+    expect(snapshot?.active_subprocesses).toBe(2);
     const jobs = db.query("SELECT * FROM jobs ORDER BY job_id").all() as any[];
     expect(jobs.map((j) => j.job_id)).toEqual(["job-1", "job-2"]);
     expect(jobs[0].last_seen).toBe(1_700_000_100_000);
@@ -216,10 +228,39 @@ describe("pollOnce", () => {
       host_mem_free_mb: null,
       host_mem_usage_percent: null,
       load_1m: null,
+      load_5m: null,
+      load_15m: null,
+      host_cpu_count: null,
+      host_uptime_s: null,
+      cpu_count: null,
       rss_mb: null,
+      heap_mb: null,
       container_mem_mb: null,
+      container_mem_working_set_mb: null,
+      container_mem_cache_mb: null,
       container_mem_limit_mb: null,
       throttle_reason: null,
+      configured_max: null,
+      direct_video_active: null,
+      direct_video_max: null,
+      probe_active: null,
+      probe_max: null,
+      probe_workers_running: null,
+      probe_workers_idle: null,
+      probe_workers_waiting: null,
+      audio_active: null,
+      audio_max: null,
+      media_engine_available: null,
+      media_engine_name: null,
+      media_engine_version: null,
+      video_encoder_active: null,
+      nvenc_attempts: null,
+      nvenc_fallbacks: null,
+      nvenc_last_fallback: null,
+      active_subprocesses: null,
+      background_tasks: null,
+      in_flight_requests: null,
+      draining: null,
       totals_created: null,
       totals_completed: null,
       totals_errored: null,
