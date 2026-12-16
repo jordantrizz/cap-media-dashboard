@@ -5,6 +5,10 @@
     "name": "mediabunny-server",
     "version": "node-av"
   },
+  "ffmpeg": {
+    "available": true,
+    "version": "node-av"
+  },
   "videoEncoder": {
     "active": "nvenc",
     "nvenc": {
@@ -22,25 +26,25 @@
     "cpuCount": 8,
     "hostCpuCount": 16,
     "loadAvg1m": 1.25,
-    "loadAvg5m": 1.1,
-    "loadAvg15m": 0.9,
     "cpuPressure": 0.2,
-    "processRssMB": 220.5,
-    "processHeapMB": 120.2,
-    "processRssLimitMB": 1024,
+    "processRssMB": 221,
+    "processHeapMB": 120,
+    "processRssLimitMB": 2048,
     "containerMemoryUsageMB": 512,
     "containerMemoryWorkingSetMB": 480,
     "containerMemoryReclaimableCacheMB": 32,
     "containerMemoryLimitMB": 2048,
-    "memoryPressure": 0.25,
+    "memoryPressure": 0.234375,
     "configuredMax": 4,
     "effectiveMax": 3,
     "throttleReason": "cpu",
     "processUptimeSeconds": 3600,
-    "uptimeSeconds": 86400,
+    "loadAvg5m": 1.1,
+    "loadAvg15m": 0.9,
     "totalMemoryMB": 2048,
-    "freeMemoryMB": 900,
-    "memoryUsagePercent": 75
+    "freeMemoryMB": 512,
+    "memoryUsagePercent": 75,
+    "uptimeSeconds": 86400
   },
   "runtime": {
     "draining": false,
@@ -54,7 +58,7 @@
       "idle": 1,
       "waiting": 0
     },
-    "shutdownGraceMs": 30000,
+    "shutdownGraceMs": 0,
     "processUptimeSeconds": 3600,
     "activeJobs": 2,
     "jobsInMemory": 5,
@@ -88,9 +92,9 @@
       }
     },
     "tempDir": {
-      "path": "/tmp",
-      "files": 2,
-      "bytes": 1024
+      "bytes": 1024,
+      "entries": 2,
+      "truncated": false
     },
     "mediaTransferCache": {
       "entries": 1,

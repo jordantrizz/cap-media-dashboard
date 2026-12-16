@@ -1,10 +1,11 @@
 {
   "instanceId": "inst-abc",
   "pid": 1234,
+  "loomImportMaxBytes": 10737418240,
+  "loomMultipartUploads": true,
   "activeVideoProcesses": 2,
   "maxConcurrentVideoProcesses": 4,
   "effectiveMaxVideoProcesses": 3,
-  "activeDirectVideoProcesses": 1,
   "maxConcurrentDirectVideoProcesses": 2,
   "activeProbeProcesses": 1,
   "canAcceptNewVideoProcess": true,
@@ -14,30 +15,30 @@
     "hostCpuCount": 16,
     "loadAvg1m": 1.25,
     "cpuPressure": 0.2,
-    "processRssMB": 220.5,
-    "processHeapMB": 120.2,
-    "processRssLimitMB": 1024,
+    "processRssMB": 221,
+    "processHeapMB": 120,
+    "processRssLimitMB": 2048,
     "containerMemoryUsageMB": 512,
     "containerMemoryWorkingSetMB": 480,
     "containerMemoryReclaimableCacheMB": 32,
     "containerMemoryLimitMB": 2048,
-    "memoryPressure": 0.25,
+    "memoryPressure": 0.234375,
     "configuredMax": 4,
     "effectiveMax": 3,
     "throttleReason": "cpu"
   },
+  "activeDirectVideoProcesses": 1,
   "jobCount": 2,
   "jobs": [
     {
       "jobId": "job-1",
       "videoId": "vid-1",
-      "phase": "transcoding",
+      "phase": "processing",
       "progress": 42.5,
       "createdAt": 1700000000000,
       "updatedAt": 1700000005000,
-      "ageMinutes": 2.5,
-      "stalenessMinutes": 0.5,
-      "error": null
+      "ageMinutes": 3,
+      "stalenessMinutes": 1
     },
     {
       "jobId": "job-2",
@@ -46,8 +47,8 @@
       "progress": 10,
       "createdAt": 1700000000000,
       "updatedAt": 1700000004000,
-      "ageMinutes": 2.5,
-      "stalenessMinutes": 0.6
+      "ageMinutes": 3,
+      "stalenessMinutes": 1
     }
   ],
   "runtime": {
@@ -62,7 +63,7 @@
       "idle": 1,
       "waiting": 0
     },
-    "shutdownGraceMs": 30000,
+    "shutdownGraceMs": 0,
     "processUptimeSeconds": 3600,
     "activeJobs": 2,
     "jobsInMemory": 5,
@@ -96,9 +97,9 @@
       }
     },
     "tempDir": {
-      "path": "/tmp",
-      "files": 2,
-      "bytes": 1024
+      "bytes": 1024,
+      "entries": 2,
+      "truncated": false
     },
     "mediaTransferCache": {
       "entries": 1,
