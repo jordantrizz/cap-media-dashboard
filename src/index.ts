@@ -1,18 +1,15 @@
-import { Hono } from "hono";
 import { ConfigError, loadConfig } from "./config";
-
-export function createApp(): Hono {
-  const app = new Hono();
-
-  app.get("/healthz", (c) => c.json({ status: "ok" }));
-
-  return app;
-}
+import { openDatabase } from "./db";
+import { createPoller } from "./poller";
+import { createApp } from "./app";
 
 if (import.meta.main) {
   try {
     const config = loadConfig();
-    const app = createApp();
+    const db = openDatabase(config.databasePath);
+    const poller = createPoller({ db, config });
+    const app = createApp({ db, getPollerState: () => poller.state });
+    poller.start();
     Bun.serve({ port: config.port, fetch: app.fetch });
     console.log(`cap-media-dashboard listening on port ${config.port}`);
   } catch (error) {
@@ -23,3 +20,8 @@ if (import.meta.main) {
     throw error;
   }
 }
+
+export { createApp } from "./app";
+export { loadConfig } from "./config";
+export { openDatabase } from "./db";
+export { createPoller, pollOnce, fetchMediaServer } from "./poller";
