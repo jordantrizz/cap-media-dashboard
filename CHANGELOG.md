@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Docker stack operations script `control.sh` (via `lmt-skills-docker-control-sh`) with `CONTROL_CODE_DIR`-aware Compose builds, `APP_PORT` support, and README Docker operations documentation.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added

@@ -7,3 +7,7 @@ node_modules/
 *.db-wal
 *.db-journal
 data/
+.port
+.tunnel-url
+.tunnel.pid
+.tunnel.pid.log
