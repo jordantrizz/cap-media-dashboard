@@ -141,6 +141,8 @@ describe("dashboard UI", () => {
     expect(html).toContain('href="/assets/styles.css"');
     expect(html).toContain('src="/assets/app.js"');
     expect(html).toContain('src="/assets/chart.umd.min.js"');
+    expect(html).toContain('href="/debug"');
+    expect(html).toContain("Diagnostics");
     expect(html).toContain("Resources");
     expect(html).toContain("cap-media-server container (cgroup)");
     expect(html).toContain("Job totals since last restart");
@@ -203,6 +205,11 @@ describe("dashboard UI", () => {
     expect(jsText).toContain("No active jobs");
     expect(jsText).toContain("No events recorded");
     expect(jsText).toContain("escapeHtml(job.videoId");
+    expect(jsText).toContain('NOT_REPORTED = "not reported"');
+    expect(jsText).toContain('classList.toggle("not-reported"');
+    expect(jsText).not.toContain('setText("host-load-1m", "—")');
+    const cssText = await (await app.request("/assets/styles.css")).text();
+    expect(cssText).toContain(".not-reported");
   });
 
   test("wires history charts for CPU, memory, load average, and completed throughput", async () => {

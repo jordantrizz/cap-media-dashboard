@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cap Media Dashboard Diagnostics</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1>Cap Media Server Diagnostics</h1>
+      <a href="/">Back to dashboard</a>
+    </div>
+    <div class="topbar-meta">
+      <span>Last successful fetch: <strong id="debug-fetched-at" class="not-reported">not reported</strong></span>
+      <span>Last poll: <strong id="debug-last-poll" class="not-reported">not reported</strong></span>
+    </div>
+  </header>
+
+  <div id="debug-warnings" class="warning-banner hidden" role="alert"></div>
+  <div id="debug-error" class="warning-banner error hidden" role="alert"></div>
+
+  <main>
+    <section aria-labelledby="auth-heading">
+      <h2 id="auth-heading">Authentication</h2>
+      <div class="card">
+        <p class="metric small" id="debug-auth-summary">not reported</p>
+        <p class="muted">A secret mismatch is the most common cause of blank cards.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="raw-heading">
+      <h2 id="raw-heading">Last successful poll raw responses</h2>
+      <div class="resources-grid">
+        <article class="card">
+          <h3>/health <span class="badge neutral" id="health-http-status">no data</span></h3>
+          <pre class="code-block" id="health-json">not reported</pre>
+        </article>
+        <article class="card">
+          <h3>/video/status <span class="badge neutral" id="video-http-status">no data</span></h3>
+          <pre class="code-block" id="video-json">not reported</pre>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="last-attempt-heading">
+      <h2 id="last-attempt-heading">Last poll attempt</h2>
+      <div class="card">
+        <p class="muted" id="attempt-meta">not reported</p>
+        <div class="resources-grid">
+          <div>
+            <h3>/health <span class="badge neutral" id="attempt-health-status">no data</span></h3>
+            <pre class="code-block" id="attempt-health-json">not reported</pre>
+          </div>
+          <div>
+            <h3>/video/status <span class="badge neutral" id="attempt-video-status">no data</span></h3>
+            <pre class="code-block" id="attempt-video-json">not reported</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="coverage-heading">
+      <h2 id="coverage-heading">Field coverage <span class="badge neutral" id="coverage-summary">no data</span></h2>
+      <div class="table-wrap">
+        <table class="debug-table">
+          <thead>
+            <tr>
+              <th>Normalized field</th>
+              <th>Found</th>
+              <th>Raw path</th>
+              <th>Raw value</th>
+              <th>Stored value</th>
+            </tr>
+          </thead>
+          <tbody id="coverage-body">
+            <tr><td colspan="5" class="muted">No successful poll yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="snapshot-heading">
+      <h2 id="snapshot-heading">Normalized snapshot stored</h2>
+      <pre class="code-block" id="snapshot-json">not reported</pre>
+    </section>
+  </main>
+
+  <script src="/assets/debug.js" defer></script>
+</body>
+</html>

@@ -3,15 +3,40 @@ import type { Database, JobRecord, SnapshotRecord } from "./db";
 import { insertEvent, insertSnapshot, markMissingJobsUnknown, pruneOldData, upsertJob } from "./db";
 import { normalizeJobs, normalizeSnapshot } from "./normalize";
 
+export interface EndpointCapture {
+  ok: boolean;
+  httpStatus: number | null;
+  body: unknown | null;
+  reason?: string;
+}
+
+export interface PollAttemptDiagnostics {
+  at: number;
+  health: EndpointCapture;
+  video: EndpointCapture;
+  error: string | null;
+}
+
+export interface SuccessfulPollDiagnostics {
+  at: number;
+  health: EndpointCapture;
+  video: EndpointCapture;
+  snapshot: SnapshotRecord;
+}
+
 export interface MediaFetchSuccess {
   ok: true;
   health: unknown;
   video: unknown;
+  healthHttpStatus: number;
+  videoHttpStatus: number;
 }
 
 export interface MediaFetchFailure {
   ok: false;
   reason: string;
+  health: EndpointCapture;
+  video: EndpointCapture;
 }
 
 export type MediaFetchResult = MediaFetchSuccess | MediaFetchFailure;
@@ -20,13 +45,31 @@ const DEFAULT_TIMEOUT_MS = 5000;
 export const STALL_THRESHOLD_MS = 5 * 60 * 1000;
 const PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 
+function captureEndpoint(endpoint: { ok: boolean; httpStatus: number | null; body: unknown | null; reason?: string }): EndpointCapture {
+  const capture: EndpointCapture = {
+    ok: endpoint.ok,
+    httpStatus: endpoint.httpStatus,
+    body: endpoint.body,
+  };
+  if (endpoint.reason !== undefined) capture.reason = endpoint.reason;
+  return capture;
+}
+
+function parseJsonBody(text: string): { ok: true; data: unknown } | { ok: false } {
+  try {
+    return { ok: true, data: JSON.parse(text) };
+  } catch {
+    return { ok: false };
+  }
+}
+
 async function fetchJsonEndpoint(
   url: string,
   secret: string,
   fetchImpl: typeof fetch,
   timeoutMs: number,
   label: string,
-): Promise<{ ok: true; data: unknown } | { ok: false; reason: string }> {
+): Promise<EndpointCapture> {
   let response: Response;
   try {
     response = await fetchImpl(url, {
@@ -40,29 +83,35 @@ async function fetchJsonEndpoint(
   } catch (error) {
     const name = error instanceof Error ? error.name : "";
     const reason = name === "TimeoutError" || name === "AbortError" ? `${label} request timed out` : `${label} is unreachable`;
-    return { ok: false, reason };
+    return { ok: false, httpStatus: null, body: null, reason };
   }
+
+  let parsed: { ok: true; data: unknown } | { ok: false };
+  try {
+    parsed = parseJsonBody(await response.text());
+  } catch {
+    parsed = { ok: false };
+  }
+  const body = parsed.ok ? parsed.data : null;
 
   if (!response.ok) {
-    if (response.status === 503 && label === "health") {
-      try {
-        const data = await response.json();
-        if (data && typeof data === "object" && (data as { status?: unknown }).status === "draining") {
-          return { ok: true, data };
-        }
-      } catch {
-        // Fall through to the HTTP error below.
-      }
+    if (
+      response.status === 503 &&
+      label === "health" &&
+      parsed.ok &&
+      body !== null &&
+      typeof body === "object" &&
+      (body as { status?: unknown }).status === "draining"
+    ) {
+      return { ok: true, httpStatus: response.status, body };
     }
-    return { ok: false, reason: `${label} returned HTTP ${response.status}` };
+    return { ok: false, httpStatus: response.status, body, reason: `${label} returned HTTP ${response.status}` };
   }
 
-  try {
-    const data = await response.json();
-    return { ok: true, data };
-  } catch {
-    return { ok: false, reason: `${label} returned invalid JSON` };
+  if (!parsed.ok) {
+    return { ok: false, httpStatus: response.status, body: null, reason: `${label} returned invalid JSON` };
   }
+  return { ok: true, httpStatus: response.status, body };
 }
 
 export async function fetchMediaServer(
@@ -75,9 +124,19 @@ export async function fetchMediaServer(
     fetchJsonEndpoint(`${base}/health`, config.mediaServerSecret, fetchImpl, timeoutMs, "health"),
     fetchJsonEndpoint(`${base}/video/status`, config.mediaServerSecret, fetchImpl, timeoutMs, "video status"),
   ]);
-  if (!health.ok) return { ok: false, reason: health.reason };
-  if (!video.ok) return { ok: false, reason: video.reason };
-  return { ok: true, health: health.data, video: video.data };
+  if (!health.ok) {
+    return { ok: false, reason: health.reason ?? "health failed", health, video };
+  }
+  if (!video.ok) {
+    return { ok: false, reason: video.reason ?? "video status failed", health, video };
+  }
+  return {
+    ok: true,
+    health: health.body,
+    video: video.body,
+    healthHttpStatus: health.httpStatus ?? 200,
+    videoHttpStatus: video.httpStatus ?? 200,
+  };
 }
 
 export interface PollerState {
@@ -90,6 +149,8 @@ export interface PollerState {
   lastRestartDetail: string | null;
   lastPruneAt: number | null;
   stalledJobIds: Set<string>;
+  lastAttempt: PollAttemptDiagnostics | null;
+  lastSuccessfulPoll: SuccessfulPollDiagnostics | null;
 }
 
 export function createPollerState(): PollerState {
@@ -103,6 +164,8 @@ export function createPollerState(): PollerState {
     lastRestartDetail: null,
     lastPruneAt: null,
     stalledJobIds: new Set<string>(),
+    lastAttempt: null,
+    lastSuccessfulPoll: null,
   };
 }
 
@@ -240,6 +303,12 @@ export async function pollOnce(options: PollerOptions): Promise<PollOutcome> {
     state.unreachable = true;
     state.lastError = result.reason;
     state.consecutiveFailures += 1;
+    state.lastAttempt = {
+      at: now,
+      health: captureEndpoint(result.health),
+      video: captureEndpoint(result.video),
+      error: result.reason,
+    };
     maybePrune(db, state, now, config.retentionDays);
     return { ok: false, snapshot, reason: result.reason };
   }
@@ -253,6 +322,23 @@ export async function pollOnce(options: PollerOptions): Promise<PollOutcome> {
   state.consecutiveFailures = 0;
 
   const snapshot = normalizeSnapshot(result.health, result.video, now);
+  const healthCapture = captureEndpoint({
+    ok: true,
+    httpStatus: result.healthHttpStatus,
+    body: result.health,
+  });
+  const videoCapture = captureEndpoint({
+    ok: true,
+    httpStatus: result.videoHttpStatus,
+    body: result.video,
+  });
+  state.lastAttempt = { at: now, health: healthCapture, video: videoCapture, error: null };
+  state.lastSuccessfulPoll = {
+    at: now,
+    health: healthCapture,
+    video: videoCapture,
+    snapshot,
+  };
   const restartDetail = detectRestart(previousReachable, snapshot);
   if (restartDetail) {
     insertEvent(db, { ts: now, kind: "restart", detail: restartDetail });
@@ -334,6 +420,12 @@ export function createPoller(options: PollerOptions): Poller {
         // Never let a poll tick crash the process.
       }
       state.lastPollAt = now;
+      state.lastAttempt = {
+        at: now,
+        health: { ok: false, httpStatus: null, body: null, reason: message },
+        video: { ok: false, httpStatus: null, body: null, reason: message },
+        error: message,
+      };
       state.consecutiveFailures += 1;
       state.unreachable = true;
       return { ok: false, snapshot, reason: message };

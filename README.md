@@ -114,6 +114,7 @@ The suite uses Bun's test runner, temporary/in-memory SQLite databases, recorded
 
 ## Troubleshooting
 
+- **Cards are blank:** open `http://<host>:8080/debug` (or `curl -s http://<host>:8080/api/debug`). It shows the last successful `/health` and `/video/status` raw payloads, HTTP statuses, which expected fields were found and where, the stored snapshot, and the last poll error. If `/health` returned only `{status}` or `/video/status` returned HTTP 401, the page warns that authentication failed: check `MEDIA_SERVER_WEBHOOK_SECRET` against the Cap web app value. Values shown as muted "not reported" mean the media server did not send that field; `0` is a real reported zero. The secret is never stored in the database, and any raw payload key matching `secret|token|password|key` is redacted before the endpoint returns it.
 - **`unreachable` badge or config error:** confirm `MEDIA_SERVER_WEBHOOK_SECRET` matches the Cap web app value and that both containers share the external network (`CAP_NETWORK`).
 - **401 from the media server:** the secret is missing or wrong for the media server container.
 - **No jobs after starting:** the media server keeps jobs in memory; wait one poll interval and check `/healthz` for the last successful poll time.

@@ -13,8 +13,8 @@
       <span id="status-badge" class="badge status-waiting">waiting</span>
     </div>
     <div class="topbar-meta">
-      <span>Uptime: <strong id="instance-uptime">—</strong></span>
-      <span>Last poll: <strong id="last-poll">—</strong></span>
+      <span>Uptime: <strong id="instance-uptime" class="not-reported">not reported</strong></span>
+      <span>Last poll: <strong id="last-poll" class="not-reported">not reported</strong></span>
     </div>
   </header>
 
@@ -30,38 +30,38 @@
           <div class="stat-grid">
             <div class="stat">
               <span class="stat-label">Load 1m</span>
-              <strong class="stat-value" id="host-load-1m">—</strong>
+              <strong class="stat-value not-reported" id="host-load-1m">not reported</strong>
             </div>
             <div class="stat">
               <span class="stat-label">Load 5m</span>
-              <strong class="stat-value" id="host-load-5m">—</strong>
+              <strong class="stat-value not-reported" id="host-load-5m">not reported</strong>
             </div>
             <div class="stat">
               <span class="stat-label">Load 15m</span>
-              <strong class="stat-value" id="host-load-15m">—</strong>
+              <strong class="stat-value not-reported" id="host-load-15m">not reported</strong>
             </div>
             <div class="stat">
               <span class="stat-label">1m load / core</span>
-              <strong class="stat-value" id="host-load-per-core">—</strong>
+              <strong class="stat-value not-reported" id="host-load-per-core">not reported</strong>
             </div>
             <div class="stat">
               <span class="stat-label">Host cores</span>
-              <strong class="stat-value" id="host-cores">—</strong>
+              <strong class="stat-value not-reported" id="host-cores">not reported</strong>
             </div>
             <div class="stat">
               <span class="stat-label">Host uptime</span>
-              <strong class="stat-value" id="host-uptime">—</strong>
+              <strong class="stat-value not-reported" id="host-uptime">not reported</strong>
             </div>
           </div>
           <div class="bar-block">
             <div class="panel-row">
               <span>Host memory</span>
-              <strong id="host-memory-percent">—</strong>
+              <strong id="host-memory-percent" class="not-reported">not reported</strong>
             </div>
             <div class="bar" role="img" aria-label="Host memory usage">
               <div class="bar-fill" id="host-memory-bar"></div>
             </div>
-            <p class="muted" id="host-memory">—</p>
+            <p class="muted not-reported" id="host-memory">not reported</p>
           </div>
         </article>
 
@@ -70,7 +70,7 @@
           <div class="bar-block">
             <div class="panel-row">
               <span>CPU</span>
-              <strong id="container-cpu-percent">—</strong>
+              <strong id="container-cpu-percent" class="not-reported">not reported</strong>
             </div>
             <div class="bar" role="img" aria-label="Container CPU usage">
               <div class="bar-fill" id="container-cpu-bar"></div>
@@ -78,12 +78,12 @@
               <span class="bar-tick reject" style="left:95%" title="Reject 95%"></span>
             </div>
             <div class="bar-labels"><span>0%</span><span>80% throttle</span><span>95% reject</span></div>
-            <p class="muted">CPU limit: <span id="container-cpu-limit">—</span></p>
+            <p class="muted">CPU limit: <span id="container-cpu-limit" class="not-reported">not reported</span></p>
           </div>
           <div class="bar-block">
             <div class="panel-row">
               <span>Memory working set</span>
-              <strong id="container-memory-percent">—</strong>
+              <strong id="container-memory-percent" class="not-reported">not reported</strong>
             </div>
             <div class="bar" role="img" aria-label="Container memory usage">
               <div class="bar-fill" id="container-memory-bar"></div>
@@ -91,8 +91,8 @@
               <span class="bar-tick reject" style="left:90%" title="Reject 90%"></span>
             </div>
             <div class="bar-labels"><span>0%</span><span>85% throttle</span><span>90% reject</span></div>
-            <p class="muted" id="container-memory-detail">—</p>
-            <p class="muted">Cache: <span id="container-memory-cache">—</span> · RSS: <span id="container-rss">—</span> · Heap: <span id="container-heap">—</span></p>
+            <p class="muted not-reported" id="container-memory-detail">not reported</p>
+            <p class="muted">Cache: <span id="container-memory-cache" class="not-reported">not reported</span> · RSS: <span id="container-rss" class="not-reported">not reported</span> · Heap: <span id="container-heap" class="not-reported">not reported</span></p>
           </div>
         </article>
       </div>
@@ -103,23 +103,23 @@
       <div class="card-grid">
         <article class="card">
           <h3>Video slots</h3>
-          <p class="metric"><span id="slots-active">—</span> / <span id="slots-effective-max">—</span></p>
-          <p class="muted">configured max: <span id="slots-configured-max">—</span></p>
-          <p class="muted">throttle: <span id="throttle-reason">—</span></p>
+          <p class="metric"><span id="slots-active" class="not-reported">not reported</span> / <span id="slots-effective-max" class="not-reported">not reported</span></p>
+          <p class="muted">configured max: <span id="slots-configured-max" class="not-reported">not reported</span></p>
+          <p class="muted">throttle: <span id="throttle-reason" class="not-reported">not reported</span></p>
         </article>
         <article class="card">
           <h3>Direct video</h3>
-          <p class="metric"><span id="direct-video-active">—</span> / <span id="direct-video-max">—</span></p>
+          <p class="metric"><span id="direct-video-active" class="not-reported">not reported</span> / <span id="direct-video-max" class="not-reported">not reported</span></p>
           <p class="muted">active / max</p>
         </article>
         <article class="card">
           <h3>Probe</h3>
-          <p class="metric"><span id="probe-active">—</span> / <span id="probe-max">—</span></p>
-          <p class="muted">probe workers: <span id="probe-workers">—</span></p>
+          <p class="metric"><span id="probe-active" class="not-reported">not reported</span> / <span id="probe-max" class="not-reported">not reported</span></p>
+          <p class="muted">probe workers: <span id="probe-workers" class="not-reported">not reported</span></p>
         </article>
         <article class="card">
           <h3>Audio</h3>
-          <p class="metric"><span id="audio-active">—</span> / <span id="audio-max">—</span></p>
+          <p class="metric"><span id="audio-active" class="not-reported">not reported</span> / <span id="audio-max" class="not-reported">not reported</span></p>
           <p class="muted">active / max</p>
         </article>
       </div>
@@ -130,13 +130,13 @@
       <div class="card-grid">
         <article class="card">
           <h3>Media engine</h3>
-          <p class="metric small" id="engine-available">—</p>
-          <p class="muted"><span id="engine-name">—</span> · version <span id="engine-version">—</span></p>
+          <p class="metric small not-reported" id="engine-available">not reported</p>
+          <p class="muted"><span id="engine-name" class="not-reported">not reported</span> · version <span id="engine-version" class="not-reported">not reported</span></p>
         </article>
         <article class="card">
           <h3>Video encoder</h3>
-          <p class="metric small" id="video-encoder">—</p>
-          <p class="muted" id="nvenc-stats">—</p>
+          <p class="metric small not-reported" id="video-encoder">not reported</p>
+          <p class="muted not-reported" id="nvenc-stats">not reported</p>
         </article>
       </div>
     </section>
@@ -146,23 +146,23 @@
       <div class="card-grid">
         <article class="card">
           <h3>Active subprocesses</h3>
-          <p class="metric" id="active-subprocesses">—</p>
+          <p class="metric not-reported" id="active-subprocesses">not reported</p>
         </article>
         <article class="card">
           <h3>Background tasks</h3>
-          <p class="metric" id="background-tasks">—</p>
+          <p class="metric not-reported" id="background-tasks">not reported</p>
         </article>
         <article class="card">
           <h3>In-flight requests</h3>
-          <p class="metric" id="in-flight-requests">—</p>
+          <p class="metric not-reported" id="in-flight-requests">not reported</p>
         </article>
         <article class="card">
           <h3>Jobs in memory</h3>
-          <p class="metric" id="jobs-in-memory">—</p>
+          <p class="metric not-reported" id="jobs-in-memory">not reported</p>
         </article>
         <article class="card">
           <h3>Draining</h3>
-          <p class="metric small" id="draining-flag">—</p>
+          <p class="metric small not-reported" id="draining-flag">not reported</p>
         </article>
       </div>
     </section>
@@ -172,23 +172,23 @@
       <div class="card-grid">
         <article class="card">
           <h3>Created</h3>
-          <p class="metric" id="totals-created">—</p>
+          <p class="metric not-reported" id="totals-created">not reported</p>
         </article>
         <article class="card">
           <h3>Completed</h3>
-          <p class="metric" id="totals-completed">—</p>
+          <p class="metric not-reported" id="totals-completed">not reported</p>
         </article>
         <article class="card">
           <h3>Errored</h3>
-          <p class="metric" id="totals-errored">—</p>
+          <p class="metric not-reported" id="totals-errored">not reported</p>
         </article>
         <article class="card">
           <h3>Cancelled</h3>
-          <p class="metric" id="totals-cancelled">—</p>
+          <p class="metric not-reported" id="totals-cancelled">not reported</p>
         </article>
         <article class="card">
           <h3>Expired</h3>
-          <p class="metric" id="totals-expired">—</p>
+          <p class="metric not-reported" id="totals-expired">not reported</p>
         </article>
       </div>
     </section>
@@ -219,23 +219,23 @@
       <div class="card-grid" id="throughput-panel">
         <article class="card">
           <h3>Completed (last hour)</h3>
-          <p class="metric" id="completed-last-hour">—</p>
+          <p class="metric not-reported" id="completed-last-hour">not reported</p>
         </article>
         <article class="card">
           <h3>Completed today</h3>
-          <p class="metric" id="completed-today">—</p>
+          <p class="metric not-reported" id="completed-today">not reported</p>
         </article>
         <article class="card">
           <h3>Error rate</h3>
-          <p class="metric" id="error-rate">—</p>
+          <p class="metric not-reported" id="error-rate">not reported</p>
         </article>
         <article class="card">
           <h3>Avg duration</h3>
-          <p class="metric small" id="average-duration">—</p>
+          <p class="metric small not-reported" id="average-duration">not reported</p>
         </article>
         <article class="card">
           <h3>P95 duration</h3>
-          <p class="metric small" id="p95-duration">—</p>
+          <p class="metric small not-reported" id="p95-duration">not reported</p>
         </article>
       </div>
     </section>
@@ -269,6 +269,10 @@
       </ul>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <a href="/debug">Diagnostics</a>
+  </footer>
 
   <script src="/assets/chart.umd.min.js" defer></script>
   <script src="/assets/app.js" defer></script>

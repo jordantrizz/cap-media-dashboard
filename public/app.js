@@ -6,49 +6,54 @@ function escapeHtml(value) {
   "use strict";
 
   const REFRESH_MS = 5000;
+  const NOT_REPORTED = "not reported";
   const $ = (id) => document.getElementById(id);
   const charts = {};
 
+  function isMissing(value) {
+    return value === null || value === undefined || Number.isNaN(Number(value));
+  }
+
   function formatNumber(value, digits = 0) {
-    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    if (isMissing(value)) return NOT_REPORTED;
     return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits });
   }
 
   function formatDecimal(value, digits = 2) {
-    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    if (isMissing(value)) return NOT_REPORTED;
     return Number(value).toFixed(digits);
   }
 
   function formatPercent(value) {
-    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    if (isMissing(value)) return NOT_REPORTED;
     const n = Number(value);
     const pct = n >= 0 && n <= 1 ? n * 100 : n;
     return `${pct.toFixed(0)}%`;
   }
 
   function formatPctValue(value, digits = 1) {
-    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    if (isMissing(value)) return NOT_REPORTED;
     return `${Number(value).toFixed(digits)}%`;
   }
 
   function pressureToPercent(value) {
-    if (value === null || value === undefined || Number.isNaN(Number(value))) return null;
+    if (isMissing(value)) return null;
     const n = Number(value);
     return n <= 1 ? n * 100 : n;
   }
 
   function clampPercent(value) {
-    if (value === null || value === undefined || Number.isNaN(Number(value))) return 0;
+    if (isMissing(value)) return 0;
     return Math.max(0, Math.min(100, Number(value)));
   }
 
   function formatMb(value, digits = 0) {
-    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    if (isMissing(value)) return NOT_REPORTED;
     return `${formatNumber(value, digits)} MB`;
   }
 
   function formatUptime(seconds) {
-    if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return "—";
+    if (isMissing(seconds) || !Number.isFinite(Number(seconds))) return NOT_REPORTED;
     let s = Math.max(0, Math.floor(Number(seconds)));
     const days = Math.floor(s / 86400);
     s %= 86400;
@@ -62,7 +67,7 @@ function escapeHtml(value) {
   }
 
   function formatDuration(ms) {
-    if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return "—";
+    if (isMissing(ms) || !Number.isFinite(Number(ms))) return NOT_REPORTED;
     const totalSeconds = Math.max(0, Math.round(Number(ms) / 1000));
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -73,20 +78,22 @@ function escapeHtml(value) {
   }
 
   function formatTime(ts) {
-    if (!ts) return "—";
+    if (!ts) return NOT_REPORTED;
     const date = new Date(Number(ts));
-    if (Number.isNaN(date.getTime())) return "—";
+    if (Number.isNaN(date.getTime())) return NOT_REPORTED;
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   }
 
   function formatMinutes(minutes) {
-    if (minutes === null || minutes === undefined || !Number.isFinite(Number(minutes))) return "—";
+    if (isMissing(minutes) || !Number.isFinite(Number(minutes))) return NOT_REPORTED;
     return `${Number(minutes).toFixed(1)}m`;
   }
 
   function setText(id, value) {
     const el = $(id);
-    if (el) el.textContent = value;
+    if (!el) return;
+    el.textContent = value;
+    el.classList.toggle("not-reported", value === NOT_REPORTED);
   }
 
   function setHidden(id, hidden) {
@@ -155,7 +162,7 @@ function escapeHtml(value) {
     setText("host-memory-percent", formatPctValue(hostPct));
     setBar("host-memory-bar", hostPct);
     if (hostTotal === null || hostTotal === undefined) {
-      setText("host-memory", "—");
+      setText("host-memory", NOT_REPORTED);
     } else {
       const used =
         hostFree !== null && hostFree !== undefined
@@ -170,7 +177,7 @@ function escapeHtml(value) {
     setText("container-cpu-percent", formatPctValue(cpuPct));
     setBar("container-cpu-bar", cpuPct, 80, 95);
     if (s.cpu_count === null || s.cpu_count === undefined) {
-      setText("container-cpu-limit", "—");
+      setText("container-cpu-limit", NOT_REPORTED);
     } else {
       const count = Number(s.cpu_count);
       setText("container-cpu-limit", `${formatNumber(count)} CPU${count === 1 ? "" : "s"}`);
@@ -198,7 +205,7 @@ function escapeHtml(value) {
     } else if (workingSet !== null) {
       setText("container-memory-detail", formatMb(workingSet));
     } else {
-      setText("container-memory-detail", "—");
+      setText("container-memory-detail", NOT_REPORTED);
     }
     setText("container-memory-cache", formatMb(s.container_mem_cache_mb));
     setText("container-rss", formatMb(s.rss_mb));
@@ -226,14 +233,14 @@ function escapeHtml(value) {
       }
       setText("probe-workers", workers);
     } else {
-      setText("probe-workers", "—");
+      setText("probe-workers", NOT_REPORTED);
     }
     setText("audio-active", formatNumber(s.audio_active));
     setText("audio-max", formatNumber(s.audio_max));
   }
 
   function encoderLabel(active) {
-    if (!active) return "—";
+    if (!active) return NOT_REPORTED;
     const name = String(active);
     const lower = name.toLowerCase();
     if (lower === "nvenc") return `NVENC (hardware · ${name})`;
@@ -255,20 +262,20 @@ function escapeHtml(value) {
     const s = snapshot || {};
     const engineAvailable =
       s.media_engine_available === null || s.media_engine_available === undefined
-        ? "—"
+        ? NOT_REPORTED
         : s.media_engine_available
           ? "Available"
           : "Unavailable";
     setText("engine-available", engineAvailable);
-    setText("engine-name", s.media_engine_name || "—");
-    setText("engine-version", s.media_engine_version || "—");
+    setText("engine-name", s.media_engine_name || NOT_REPORTED);
+    setText("engine-version", s.media_engine_version || NOT_REPORTED);
     setText("video-encoder", encoderLabel(s.video_encoder_active));
     if (s.nvenc_attempts !== null && s.nvenc_attempts !== undefined) {
       let stats = `NVENC attempts: ${formatNumber(s.nvenc_attempts)} · fallbacks: ${formatNumber(s.nvenc_fallbacks ?? 0)}`;
       if (s.nvenc_last_fallback === 1) stats += " · last attempt fell back";
       setText("nvenc-stats", stats);
     } else {
-      setText("nvenc-stats", "—");
+      setText("nvenc-stats", NOT_REPORTED);
     }
   }
 
@@ -284,7 +291,7 @@ function escapeHtml(value) {
         ? "draining"
         : s.draining === 0 || s.draining === false
           ? "not draining"
-          : "—",
+          : NOT_REPORTED,
     );
   }
 
@@ -307,14 +314,14 @@ function escapeHtml(value) {
     body.innerHTML = jobs.map((job) => {
       const rawProgress = job.progress === null || job.progress === undefined ? null : Number(job.progress);
       const percent = rawProgress === null ? null : Math.max(0, Math.min(100, rawProgress));
-      const progressLabel = percent === null ? "—" : `${formatNumber(percent, 1)}%`;
+      const progressLabel = percent === null ? NOT_REPORTED : `${formatNumber(percent, 1)}%`;
       const fillWidth = percent === null ? 0 : percent;
       const rowClass = job.stalling ? ' class="stalling"' : "";
       const stallText = job.stalling ? ' <span class="badge neutral">stalling</span>' : "";
       return `<tr${rowClass}>
         <td>${escapeHtml(job.videoId || job.jobId)}</td>
-        <td>${escapeHtml(job.phase || "—")}</td>
-        <td><div class="progress"><div class="progress-track"><div class="progress-fill" style="width:${fillWidth}%"></div></div><span>${escapeHtml(progressLabel)}</span></div></td>
+        <td>${escapeHtml(job.phase || NOT_REPORTED)}</td>
+        <td><div class="progress"><div class="progress-track"><div class="progress-fill" style="width:${fillWidth}%"></div></div><span class="${percent === null ? "not-reported" : ""}">${escapeHtml(progressLabel)}</span></div></td>
         <td>${escapeHtml(formatMinutes(job.ageMinutes))}</td>
         <td>${escapeHtml(formatMinutes(job.minutesSinceUpdate))}${stallText}</td>
         <td>${escapeHtml(job.error || "")}</td>

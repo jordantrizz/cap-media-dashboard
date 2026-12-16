@@ -371,6 +371,7 @@ describe("API routes", () => {
       "/api/jobs?status=all",
       "/api/stats?range=1h",
       "/api/events",
+      "/api/debug",
     ]) {
       const response = await app.request(path);
       expect(response.status).toBe(200);
