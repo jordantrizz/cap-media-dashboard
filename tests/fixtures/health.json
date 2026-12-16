@@ -1,0 +1,58 @@
+{
+  "status": "ok",
+  "mediaEngine": {
+    "available": true,
+    "version": "1.4.0",
+    "encoder": "libx264"
+  },
+  "videoEncoder": {
+    "available": true,
+    "version": "6.1.1",
+    "encoder": "h264_videotoolbox"
+  },
+  "system": {
+    "cpuCount": 8,
+    "hostCpuCount": 16,
+    "loadAvg1m": 1.25,
+    "loadAvg5m": 1.1,
+    "loadAvg15m": 0.9,
+    "cpuPressure": 0.2,
+    "processRssMB": 220.5,
+    "processHeapMB": 120.2,
+    "processRssLimitMB": 1024,
+    "containerMemoryUsageMB": 512,
+    "containerMemoryWorkingSetMB": 480,
+    "containerMemoryReclaimableCacheMB": 32,
+    "containerMemoryLimitMB": 2048,
+    "memoryPressure": 0.25,
+    "configuredMax": 4,
+    "effectiveMax": 3,
+    "throttleReason": "cpu",
+    "processUptimeSeconds": 3600,
+    "uptimeSeconds": 86400,
+    "totalMemoryMB": 2048,
+    "freeMemoryMB": 900,
+    "memoryUsagePercent": 75
+  },
+  "runtime": {
+    "activeJobs": 2,
+    "jobsInMemory": 5,
+    "jobTotals": {
+      "created": 12,
+      "completed": 8,
+      "errored": 1,
+      "cancelled": 1,
+      "expired": 2
+    },
+    "activeSubprocesses": 2,
+    "backgroundTasks": 1,
+    "inFlightRequests": 0,
+    "slots": {
+      "active": 2,
+      "max": 4,
+      "effectiveMax": 3
+    },
+    "probeWorkers": 1,
+    "draining": false
+  }
+}
