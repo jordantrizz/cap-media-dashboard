@@ -1,5 +1,6 @@
 services:
   dashboard:
+    container_name: cap-media-dashboard
     build:
       context: ${CONTROL_CODE_DIR:-.}
       dockerfile: Dockerfile

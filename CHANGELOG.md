@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Added
 
 - Docker stack operations script `control.sh` (via `lmt-skills-docker-control-sh`) with `CONTROL_CODE_DIR`-aware Compose builds, `APP_PORT` support, and README Docker operations documentation.
+- Explicit Compose container name `cap-media-dashboard`.
 
 ## [0.1.0] - 2026-12-16
 
