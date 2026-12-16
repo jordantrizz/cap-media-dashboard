@@ -1,0 +1,72 @@
+{
+  "instanceId": "inst-abc",
+  "pid": 1234,
+  "activeVideoProcesses": 2,
+  "maxConcurrentVideoProcesses": 4,
+  "effectiveMaxVideoProcesses": 3,
+  "activeDirectVideoProcesses": 1,
+  "maxConcurrentDirectVideoProcesses": 2,
+  "activeProbeProcesses": 1,
+  "canAcceptNewVideoProcess": true,
+  "canAcceptNewProbeProcess": true,
+  "resources": {
+    "cpuCount": 8,
+    "hostCpuCount": 16,
+    "loadAvg1m": 1.25,
+    "cpuPressure": 0.2,
+    "processRssMB": 220.5,
+    "processHeapMB": 120.2,
+    "processRssLimitMB": 1024,
+    "containerMemoryUsageMB": 512,
+    "containerMemoryLimitMB": 2048,
+    "memoryPressure": 0.25,
+    "configuredMax": 4,
+    "effectiveMax": 3,
+    "throttleReason": "cpu"
+  },
+  "jobCount": 2,
+  "jobs": [
+    {
+      "jobId": "job-1",
+      "videoId": "vid-1",
+      "phase": "transcoding",
+      "progress": 42.5,
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000005000,
+      "ageMinutes": 2.5,
+      "stalenessMinutes": 0.5,
+      "error": null
+    },
+    {
+      "jobId": "job-2",
+      "videoId": "vid-2",
+      "phase": "uploading",
+      "progress": 10,
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000004000,
+      "ageMinutes": 2.5,
+      "stalenessMinutes": 0.6
+    }
+  ],
+  "runtime": {
+    "activeJobs": 2,
+    "jobsInMemory": 5,
+    "jobTotals": {
+      "created": 12,
+      "completed": 8,
+      "errored": 1,
+      "cancelled": 1,
+      "expired": 2
+    },
+    "activeSubprocesses": 2,
+    "backgroundTasks": 1,
+    "inFlightRequests": 0,
+    "slots": {
+      "active": 2,
+      "max": 4,
+      "effectiveMax": 3
+    },
+    "probeWorkers": 1,
+    "draining": false
+  }
+}
