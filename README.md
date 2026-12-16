@@ -9,10 +9,14 @@ The media server tracks its jobs in memory and exposes them through authenticate
 ## Features
 
 - Live server status badge (`ok`, `degraded`, `draining`, `unreachable`), instance uptime, last poll time, and restart warnings
-- Capacity cards: active vs. effective video slots with configured max, throttle reason, CPU pressure, host memory pressure, and host memory used vs. total
+- Resources panels: host load average 1m/5m/15m with 1m load per host core, host uptime, and host memory used/total; `cap-media-server` container CPU % with the CPU limit and 80%/95% throttle/reject ticks, and memory working set/limit with 85%/90% ticks plus reclaimable cache, process RSS, and heap
+- Capacity cards: video slots active/effective max with configured max and throttle reason, direct video, probe (with probe workers), and audio active/max
+- Engine row: media engine availability and version, and the active video encoder (NVENC/hardware vs. software) with NVENC attempts and fallbacks
+- Server internals: active subprocesses, background tasks, in-flight requests, jobs in memory, and draining flag
+- Job totals since last restart: created, completed, errored, cancelled, and expired
 - Active jobs table with video ID, phase, progress bar, age, minutes since last update, and highlighted stalling rows
 - Throughput cards: completed in the last hour, completed today, error rate, average and p95 job duration
-- History charts for active jobs/slots, completed throughput, and CPU/memory pressure
+- History charts: CPU (host load per core % vs. container CPU %), memory (host % vs. container % with an 85% throttle reference line), a separate load-average chart (1m/5m/15m), and completed per hour
 - Recent errors and events (restarts, unreachable/recovery, throttling, job errors, stalled jobs)
 - Single page that auto-refreshes every 5 seconds; no frontend build step
 - Read-only: it never sends commands to the media server

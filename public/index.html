@@ -22,6 +22,82 @@
   <div id="error-banner" class="warning-banner error hidden" role="alert"></div>
 
   <main>
+    <section aria-labelledby="resources-heading">
+      <h2 id="resources-heading">Resources</h2>
+      <div class="resources-grid">
+        <article class="card resource-panel">
+          <h3>Host</h3>
+          <div class="stat-grid">
+            <div class="stat">
+              <span class="stat-label">Load 1m</span>
+              <strong class="stat-value" id="host-load-1m">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Load 5m</span>
+              <strong class="stat-value" id="host-load-5m">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Load 15m</span>
+              <strong class="stat-value" id="host-load-15m">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">1m load / core</span>
+              <strong class="stat-value" id="host-load-per-core">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Host cores</span>
+              <strong class="stat-value" id="host-cores">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Host uptime</span>
+              <strong class="stat-value" id="host-uptime">—</strong>
+            </div>
+          </div>
+          <div class="bar-block">
+            <div class="panel-row">
+              <span>Host memory</span>
+              <strong id="host-memory-percent">—</strong>
+            </div>
+            <div class="bar" role="img" aria-label="Host memory usage">
+              <div class="bar-fill" id="host-memory-bar"></div>
+            </div>
+            <p class="muted" id="host-memory">—</p>
+          </div>
+        </article>
+
+        <article class="card resource-panel">
+          <h3>cap-media-server container (cgroup)</h3>
+          <div class="bar-block">
+            <div class="panel-row">
+              <span>CPU</span>
+              <strong id="container-cpu-percent">—</strong>
+            </div>
+            <div class="bar" role="img" aria-label="Container CPU usage">
+              <div class="bar-fill" id="container-cpu-bar"></div>
+              <span class="bar-tick" style="left:80%" title="Throttle 80%"></span>
+              <span class="bar-tick reject" style="left:95%" title="Reject 95%"></span>
+            </div>
+            <div class="bar-labels"><span>0%</span><span>80% throttle</span><span>95% reject</span></div>
+            <p class="muted">CPU limit: <span id="container-cpu-limit">—</span></p>
+          </div>
+          <div class="bar-block">
+            <div class="panel-row">
+              <span>Memory working set</span>
+              <strong id="container-memory-percent">—</strong>
+            </div>
+            <div class="bar" role="img" aria-label="Container memory usage">
+              <div class="bar-fill" id="container-memory-bar"></div>
+              <span class="bar-tick" style="left:85%" title="Throttle 85%"></span>
+              <span class="bar-tick reject" style="left:90%" title="Reject 90%"></span>
+            </div>
+            <div class="bar-labels"><span>0%</span><span>85% throttle</span><span>90% reject</span></div>
+            <p class="muted" id="container-memory-detail">—</p>
+            <p class="muted">Cache: <span id="container-memory-cache">—</span> · RSS: <span id="container-rss">—</span> · Heap: <span id="container-heap">—</span></p>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section aria-labelledby="capacity-heading">
       <h2 id="capacity-heading">Capacity</h2>
       <div class="card-grid">
@@ -29,26 +105,90 @@
           <h3>Video slots</h3>
           <p class="metric"><span id="slots-active">—</span> / <span id="slots-effective-max">—</span></p>
           <p class="muted">configured max: <span id="slots-configured-max">—</span></p>
+          <p class="muted">throttle: <span id="throttle-reason">—</span></p>
         </article>
         <article class="card">
-          <h3>Throttle reason</h3>
-          <p class="metric small" id="throttle-reason">—</p>
-          <p class="muted">Server state: <span id="server-status-text">—</span></p>
+          <h3>Direct video</h3>
+          <p class="metric"><span id="direct-video-active">—</span> / <span id="direct-video-max">—</span></p>
+          <p class="muted">active / max</p>
         </article>
         <article class="card">
-          <h3>CPU pressure</h3>
-          <p class="metric" id="cpu-pressure">—</p>
-          <p class="muted">load 1m: <span id="load-1m">—</span></p>
+          <h3>Probe</h3>
+          <p class="metric"><span id="probe-active">—</span> / <span id="probe-max">—</span></p>
+          <p class="muted">probe workers: <span id="probe-workers">—</span></p>
         </article>
         <article class="card">
-          <h3>Host memory pressure</h3>
-          <p class="metric" id="memory-pressure">—</p>
-          <p class="muted">free: <span id="host-memory-free">—</span> · RSS: <span id="rss-mb">—</span></p>
+          <h3>Audio</h3>
+          <p class="metric"><span id="audio-active">—</span> / <span id="audio-max">—</span></p>
+          <p class="muted">active / max</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="engine-heading">
+      <h2 id="engine-heading">Engine</h2>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Media engine</h3>
+          <p class="metric small" id="engine-available">—</p>
+          <p class="muted"><span id="engine-name">—</span> · version <span id="engine-version">—</span></p>
         </article>
         <article class="card">
-          <h3>Host memory</h3>
-          <p class="metric small" id="host-memory">—</p>
-          <p class="muted">used / total on the host</p>
+          <h3>Video encoder</h3>
+          <p class="metric small" id="video-encoder">—</p>
+          <p class="muted" id="nvenc-stats">—</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="internals-heading">
+      <h2 id="internals-heading">Server internals</h2>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Active subprocesses</h3>
+          <p class="metric" id="active-subprocesses">—</p>
+        </article>
+        <article class="card">
+          <h3>Background tasks</h3>
+          <p class="metric" id="background-tasks">—</p>
+        </article>
+        <article class="card">
+          <h3>In-flight requests</h3>
+          <p class="metric" id="in-flight-requests">—</p>
+        </article>
+        <article class="card">
+          <h3>Jobs in memory</h3>
+          <p class="metric" id="jobs-in-memory">—</p>
+        </article>
+        <article class="card">
+          <h3>Draining</h3>
+          <p class="metric small" id="draining-flag">—</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="totals-heading">
+      <h2 id="totals-heading">Job totals since last restart</h2>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Created</h3>
+          <p class="metric" id="totals-created">—</p>
+        </article>
+        <article class="card">
+          <h3>Completed</h3>
+          <p class="metric" id="totals-completed">—</p>
+        </article>
+        <article class="card">
+          <h3>Errored</h3>
+          <p class="metric" id="totals-errored">—</p>
+        </article>
+        <article class="card">
+          <h3>Cancelled</h3>
+          <p class="metric" id="totals-cancelled">—</p>
+        </article>
+        <article class="card">
+          <h3>Expired</h3>
+          <p class="metric" id="totals-expired">—</p>
         </article>
       </div>
     </section>
@@ -104,16 +244,20 @@
       <h2 id="charts-heading">Charts</h2>
       <div class="charts-grid">
         <article class="card chart-card">
-          <h3>Active jobs and slots</h3>
-          <div class="chart-box"><canvas id="chart-jobs-slots" aria-label="Active jobs and slots over time"></canvas></div>
+          <h3>CPU</h3>
+          <div class="chart-box"><canvas id="chart-cpu" aria-label="Host load per core and container CPU percentage over time"></canvas></div>
+        </article>
+        <article class="card chart-card">
+          <h3>Memory</h3>
+          <div class="chart-box"><canvas id="chart-memory" aria-label="Host and container memory percentage over time"></canvas></div>
+        </article>
+        <article class="card chart-card">
+          <h3>Load average</h3>
+          <div class="chart-box"><canvas id="chart-load" aria-label="Host load average 1m, 5m and 15m over time"></canvas></div>
         </article>
         <article class="card chart-card">
           <h3>Completed per hour</h3>
           <div class="chart-box"><canvas id="chart-completed" aria-label="Completed jobs over time"></canvas></div>
-        </article>
-        <article class="card chart-card">
-          <h3>CPU and memory pressure</h3>
-          <div class="chart-box"><canvas id="chart-pressure" aria-label="CPU and memory pressure over time"></canvas></div>
         </article>
       </div>
     </section>

@@ -79,14 +79,50 @@ describe("dashboard UI", () => {
       "instance-uptime",
       "last-poll",
       "restart-warning",
+      "host-load-1m",
+      "host-load-5m",
+      "host-load-15m",
+      "host-load-per-core",
+      "host-cores",
+      "host-uptime",
+      "host-memory",
+      "host-memory-percent",
+      "host-memory-bar",
+      "container-cpu-percent",
+      "container-cpu-bar",
+      "container-cpu-limit",
+      "container-memory-percent",
+      "container-memory-bar",
+      "container-memory-detail",
+      "container-memory-cache",
+      "container-rss",
+      "container-heap",
       "slots-active",
       "slots-effective-max",
       "slots-configured-max",
       "throttle-reason",
-      "cpu-pressure",
-      "memory-pressure",
-      "host-memory-free",
-      "host-memory",
+      "direct-video-active",
+      "direct-video-max",
+      "probe-active",
+      "probe-max",
+      "probe-workers",
+      "audio-active",
+      "audio-max",
+      "engine-available",
+      "engine-name",
+      "engine-version",
+      "video-encoder",
+      "nvenc-stats",
+      "active-subprocesses",
+      "background-tasks",
+      "in-flight-requests",
+      "jobs-in-memory",
+      "draining-flag",
+      "totals-created",
+      "totals-completed",
+      "totals-errored",
+      "totals-cancelled",
+      "totals-expired",
       "active-jobs-table",
       "active-jobs-body",
       "completed-last-hour",
@@ -94,9 +130,10 @@ describe("dashboard UI", () => {
       "error-rate",
       "average-duration",
       "p95-duration",
-      "chart-jobs-slots",
+      "chart-cpu",
+      "chart-memory",
+      "chart-load",
       "chart-completed",
-      "chart-pressure",
       "events-list",
     ]) {
       expect(html).toContain(`id="${id}"`);
@@ -104,7 +141,17 @@ describe("dashboard UI", () => {
     expect(html).toContain('href="/assets/styles.css"');
     expect(html).toContain('src="/assets/app.js"');
     expect(html).toContain('src="/assets/chart.umd.min.js"');
+    expect(html).toContain("Resources");
+    expect(html).toContain("cap-media-server container (cgroup)");
+    expect(html).toContain("Job totals since last restart");
+    expect(html).toContain("Server internals");
+    expect(html).toContain('title="Throttle 80%"');
+    expect(html).toContain('title="Reject 95%"');
+    expect(html).toContain('title="Throttle 85%"');
+    expect(html).toContain('title="Reject 90%"');
     expect(html).not.toContain("{{");
+    expect(html).not.toContain("import-form");
+    expect(html).not.toContain("IMPORT_TOTAL");
   });
 
   test("serves static CSS, JS, and vendored Chart.js", async () => {
@@ -158,24 +205,40 @@ describe("dashboard UI", () => {
     expect(jsText).toContain("escapeHtml(job.videoId");
   });
 
-  test("wires history charts for jobs, slots, completed throughput, and pressure", async () => {
+  test("wires history charts for CPU, memory, load average, and completed throughput", async () => {
     const app = makeApp();
     const jsText = await (await app.request("/assets/app.js")).text();
     expect(jsText).toContain("/api/history?range=1h");
     expect(jsText).toContain("/api/history?range=7d");
     expect(jsText).toContain("window.Chart");
     expect(jsText).toContain("new ChartCtor");
-    expect(jsText).toContain("chart-jobs-slots");
+    expect(jsText).toContain("chart-cpu");
+    expect(jsText).toContain("chart-memory");
+    expect(jsText).toContain("chart-load");
     expect(jsText).toContain("chart-completed");
-    expect(jsText).toContain("chart-pressure");
-    expect(jsText).toContain("Active jobs");
-    expect(jsText).toContain("Slots active");
+    expect(jsText).toContain("Host load / core %");
+    expect(jsText).toContain("Container CPU %");
+    expect(jsText).toContain("Host memory %");
+    expect(jsText).toContain("Container memory %");
+    expect(jsText).toContain("Throttle 85%");
+    expect(jsText).toContain("Load 1m");
+    expect(jsText).toContain("Load 5m");
+    expect(jsText).toContain("Load 15m");
     expect(jsText).toContain("Completed");
     expect(jsText).toContain("Errored");
-    expect(jsText).toContain("CPU pressure %");
-    expect(jsText).toContain("Host memory pressure %");
     expect(jsText).toContain("host_mem_usage_percent");
     expect(jsText).toContain("host_mem_total_mb");
+    expect(jsText).toContain("host_cpu_count");
+    expect(jsText).toContain("container_mem_working_set_mb");
+    expect(jsText).toContain("container_mem_cache_mb");
+    expect(jsText).toContain("active_subprocesses");
+    expect(jsText).toContain("media_engine_version");
+    expect(jsText).toContain("video_encoder_active");
+    expect(jsText).toContain("totals_created");
+    expect(jsText).toContain("probe_workers_running");
+    expect(jsText).toContain("direct_video_max");
+    expect(jsText).toContain("audio_max");
+    expect(jsText).toContain("draining");
     expect(jsText).toContain("Array.isArray(history.points)");
     expect(jsText).toContain("Array.isArray(completedHistory.points)");
     expect(jsText).toContain("escapeHtml(event.detail)");

@@ -235,6 +235,101 @@ tr.stalling {
   border-radius: 999px;
 }
 
+.resources-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 0.75rem;
+}
+
+.resource-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 0.6rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.stat-value {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.panel-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.bar {
+  position: relative;
+  height: 10px;
+  margin: 0.35rem 0 0.25rem;
+  background: var(--progress-bg);
+  border-radius: 999px;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.bar-fill.warn {
+  background: var(--degraded);
+}
+
+.bar-fill.crit {
+  background: var(--error);
+}
+
+.bar-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--degraded);
+  border-radius: 1px;
+}
+
+.bar-tick.reject {
+  background: var(--error);
+}
+
+.bar-labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));

@@ -14,11 +14,37 @@ function escapeHtml(value) {
     return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits });
   }
 
+  function formatDecimal(value, digits = 2) {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    return Number(value).toFixed(digits);
+  }
+
   function formatPercent(value) {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
     const n = Number(value);
     const pct = n >= 0 && n <= 1 ? n * 100 : n;
     return `${pct.toFixed(0)}%`;
+  }
+
+  function formatPctValue(value, digits = 1) {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    return `${Number(value).toFixed(digits)}%`;
+  }
+
+  function pressureToPercent(value) {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) return null;
+    const n = Number(value);
+    return n <= 1 ? n * 100 : n;
+  }
+
+  function clampPercent(value) {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) return 0;
+    return Math.max(0, Math.min(100, Number(value)));
+  }
+
+  function formatMb(value, digits = 0) {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    return `${formatNumber(value, digits)} MB`;
   }
 
   function formatUptime(seconds) {
@@ -35,13 +61,6 @@ function escapeHtml(value) {
     return `${s}s`;
   }
 
-  function formatTime(ts) {
-    if (!ts) return "—";
-    const date = new Date(Number(ts));
-    if (Number.isNaN(date.getTime())) return "—";
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  }
-
   function formatDuration(ms) {
     if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return "—";
     const totalSeconds = Math.max(0, Math.round(Number(ms) / 1000));
@@ -51,6 +70,13 @@ function escapeHtml(value) {
     if (hours > 0) return `${hours}h ${minutes}m`;
     if (minutes > 0) return `${minutes}m ${seconds}s`;
     return `${seconds}s`;
+  }
+
+  function formatTime(ts) {
+    if (!ts) return "—";
+    const date = new Date(Number(ts));
+    if (Number.isNaN(date.getTime())) return "—";
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   }
 
   function formatMinutes(minutes) {
@@ -68,6 +94,17 @@ function escapeHtml(value) {
     if (el) el.classList.toggle("hidden", hidden);
   }
 
+  function setBar(id, percent, warnAt, rejectAt) {
+    const el = $(id);
+    if (!el) return;
+    const value = clampPercent(percent);
+    el.style.width = `${value}%`;
+    el.classList.remove("warn", "crit");
+    if (percent === null || percent === undefined || Number.isNaN(Number(percent))) return;
+    if (rejectAt !== undefined && value >= rejectAt) el.classList.add("crit");
+    else if (warnAt !== undefined && value >= warnAt) el.classList.add("warn");
+  }
+
   function renderHeader(data) {
     const snapshot = data.snapshot;
     const state = data.state || {};
@@ -80,7 +117,6 @@ function escapeHtml(value) {
     }
     setText("instance-uptime", formatUptime(snapshot ? snapshot.process_uptime_s : null));
     setText("last-poll", formatTime(state.lastPollAt || (snapshot ? snapshot.ts : null)));
-    setText("server-status-text", snapshot ? snapshot.status || "—" : "—");
 
     const warning = $("restart-warning");
     if (warning) {
@@ -94,34 +130,171 @@ function escapeHtml(value) {
     }
   }
 
-  function renderCapacity(snapshot) {
+  function renderResources(snapshot) {
     const s = snapshot || {};
-    setText("slots-active", snapshot ? formatNumber(s.slots_active) : "—");
-    setText("slots-effective-max", snapshot ? formatNumber(s.slots_effective_max) : "—");
-    setText("slots-configured-max", snapshot ? formatNumber(s.slots_max) : "—");
-    setText("throttle-reason", s.throttle_reason || "none");
-    setText("cpu-pressure", formatPercent(s.cpu_pressure));
-    setText("load-1m", s.load_1m === null || s.load_1m === undefined ? "—" : Number(s.load_1m).toFixed(2));
-    setText("memory-pressure", formatPercent(s.host_mem_usage_percent));
-    setText("rss-mb", s.rss_mb === null || s.rss_mb === undefined ? "—" : `${formatNumber(s.rss_mb, 1)} MB`);
-    setText(
-      "host-memory-free",
-      s.host_mem_free_mb === null || s.host_mem_free_mb === undefined
-        ? "—"
-        : `${formatNumber(s.host_mem_free_mb, 0)} MB`,
-    );
-    if (s.host_mem_total_mb === null || s.host_mem_total_mb === undefined) {
+    setText("host-load-1m", formatDecimal(s.load_1m, 2));
+    setText("host-load-5m", formatDecimal(s.load_5m, 2));
+    setText("host-load-15m", formatDecimal(s.load_15m, 2));
+    setText("host-cores", formatNumber(s.host_cpu_count));
+    const perCore =
+      s.load_1m !== null && s.load_1m !== undefined && Number(s.host_cpu_count) > 0
+        ? (Number(s.load_1m) / Number(s.host_cpu_count)) * 100
+        : null;
+    setText("host-load-per-core", formatPctValue(perCore));
+    setText("host-uptime", formatUptime(s.host_uptime_s));
+
+    const hostTotal = s.host_mem_total_mb;
+    const hostFree = s.host_mem_free_mb;
+    let hostPct =
+      s.host_mem_usage_percent !== null && s.host_mem_usage_percent !== undefined
+        ? Number(s.host_mem_usage_percent)
+        : hostTotal !== null && hostTotal !== undefined && hostFree !== null && hostFree !== undefined && Number(hostTotal) > 0
+          ? ((Number(hostTotal) - Number(hostFree)) / Number(hostTotal)) * 100
+          : null;
+    if (hostPct !== null) hostPct = Math.max(0, Math.min(100, hostPct));
+    setText("host-memory-percent", formatPctValue(hostPct));
+    setBar("host-memory-bar", hostPct);
+    if (hostTotal === null || hostTotal === undefined) {
       setText("host-memory", "—");
     } else {
-      const total = Number(s.host_mem_total_mb);
-      const used = s.host_mem_free_mb !== null && s.host_mem_free_mb !== undefined
-        ? Math.max(0, total - Number(s.host_mem_free_mb))
-        : s.host_mem_usage_percent !== null && s.host_mem_usage_percent !== undefined
-          ? (total * Number(s.host_mem_usage_percent)) / 100
-          : null;
-      const usedText = used === null ? "—" : `${formatNumber(used, 0)} MB`;
-      setText("host-memory", `${usedText} / ${formatNumber(total, 0)} MB (${formatPercent(s.host_mem_usage_percent)})`);
+      const used =
+        hostFree !== null && hostFree !== undefined
+          ? Math.max(0, Number(hostTotal) - Number(hostFree))
+          : hostPct !== null
+            ? (Number(hostTotal) * hostPct) / 100
+            : null;
+      setText("host-memory", `${formatMb(used)} / ${formatMb(hostTotal)} used`);
     }
+
+    const cpuPct = pressureToPercent(s.cpu_pressure);
+    setText("container-cpu-percent", formatPctValue(cpuPct));
+    setBar("container-cpu-bar", cpuPct, 80, 95);
+    if (s.cpu_count === null || s.cpu_count === undefined) {
+      setText("container-cpu-limit", "—");
+    } else {
+      const count = Number(s.cpu_count);
+      setText("container-cpu-limit", `${formatNumber(count)} CPU${count === 1 ? "" : "s"}`);
+    }
+
+    const workingSet =
+      s.container_mem_working_set_mb !== null && s.container_mem_working_set_mb !== undefined
+        ? Number(s.container_mem_working_set_mb)
+        : s.container_mem_mb !== null && s.container_mem_mb !== undefined
+          ? Number(s.container_mem_mb)
+          : null;
+    const limit =
+      s.container_mem_limit_mb !== null && s.container_mem_limit_mb !== undefined
+        ? Number(s.container_mem_limit_mb)
+        : null;
+    let memPct =
+      workingSet !== null && limit !== null && limit > 0
+        ? (workingSet / limit) * 100
+        : pressureToPercent(s.memory_pressure);
+    if (memPct !== null) memPct = Math.max(0, Math.min(100, memPct));
+    setText("container-memory-percent", formatPctValue(memPct));
+    setBar("container-memory-bar", memPct, 85, 90);
+    if (workingSet !== null && limit !== null) {
+      setText("container-memory-detail", `${formatMb(workingSet)} / ${formatMb(limit)} limit`);
+    } else if (workingSet !== null) {
+      setText("container-memory-detail", formatMb(workingSet));
+    } else {
+      setText("container-memory-detail", "—");
+    }
+    setText("container-memory-cache", formatMb(s.container_mem_cache_mb));
+    setText("container-rss", formatMb(s.rss_mb));
+    setText("container-heap", formatMb(s.heap_mb));
+  }
+
+  function renderCapacity(snapshot) {
+    const s = snapshot || {};
+    setText("slots-active", formatNumber(s.slots_active));
+    setText("slots-effective-max", formatNumber(s.slots_effective_max));
+    const configured =
+      s.configured_max !== null && s.configured_max !== undefined && Number(s.configured_max) > 0
+        ? s.configured_max
+        : s.slots_max;
+    setText("slots-configured-max", formatNumber(configured));
+    setText("throttle-reason", s.throttle_reason || "none");
+    setText("direct-video-active", formatNumber(s.direct_video_active));
+    setText("direct-video-max", formatNumber(s.direct_video_max));
+    setText("probe-active", formatNumber(s.probe_active));
+    setText("probe-max", formatNumber(s.probe_max));
+    if (s.probe_workers_running !== null && s.probe_workers_running !== undefined) {
+      let workers = `${formatNumber(s.probe_workers_running)} running · ${formatNumber(s.probe_workers_idle)} idle`;
+      if (Number(s.probe_workers_waiting) > 0) {
+        workers += ` · ${formatNumber(s.probe_workers_waiting)} waiting`;
+      }
+      setText("probe-workers", workers);
+    } else {
+      setText("probe-workers", "—");
+    }
+    setText("audio-active", formatNumber(s.audio_active));
+    setText("audio-max", formatNumber(s.audio_max));
+  }
+
+  function encoderLabel(active) {
+    if (!active) return "—";
+    const name = String(active);
+    const lower = name.toLowerCase();
+    if (lower === "nvenc") return `NVENC (hardware · ${name})`;
+    if (lower === "capcodec") return `capcodec (hardware · ${name})`;
+    if (
+      lower.includes("nvenc") ||
+      lower.includes("videotoolbox") ||
+      lower.includes("vaapi") ||
+      lower.includes("qsv") ||
+      lower.includes("amf")
+    ) {
+      return `${name} (hardware)`;
+    }
+    if (lower === "libx264" || lower === "libx265") return `${name} (software)`;
+    return `${name} (software)`;
+  }
+
+  function renderEngine(snapshot) {
+    const s = snapshot || {};
+    const engineAvailable =
+      s.media_engine_available === null || s.media_engine_available === undefined
+        ? "—"
+        : s.media_engine_available
+          ? "Available"
+          : "Unavailable";
+    setText("engine-available", engineAvailable);
+    setText("engine-name", s.media_engine_name || "—");
+    setText("engine-version", s.media_engine_version || "—");
+    setText("video-encoder", encoderLabel(s.video_encoder_active));
+    if (s.nvenc_attempts !== null && s.nvenc_attempts !== undefined) {
+      let stats = `NVENC attempts: ${formatNumber(s.nvenc_attempts)} · fallbacks: ${formatNumber(s.nvenc_fallbacks ?? 0)}`;
+      if (s.nvenc_last_fallback === 1) stats += " · last attempt fell back";
+      setText("nvenc-stats", stats);
+    } else {
+      setText("nvenc-stats", "—");
+    }
+  }
+
+  function renderInternals(snapshot) {
+    const s = snapshot || {};
+    setText("active-subprocesses", formatNumber(s.active_subprocesses));
+    setText("background-tasks", formatNumber(s.background_tasks));
+    setText("in-flight-requests", formatNumber(s.in_flight_requests));
+    setText("jobs-in-memory", formatNumber(s.jobs_in_memory));
+    setText(
+      "draining-flag",
+      s.draining === 1 || s.draining === true
+        ? "draining"
+        : s.draining === 0 || s.draining === false
+          ? "not draining"
+          : "—",
+    );
+  }
+
+  function renderTotals(snapshot) {
+    const s = snapshot || {};
+    setText("totals-created", formatNumber(s.totals_created));
+    setText("totals-completed", formatNumber(s.totals_completed));
+    setText("totals-errored", formatNumber(s.totals_errored));
+    setText("totals-cancelled", formatNumber(s.totals_cancelled));
+    setText("totals-expired", formatNumber(s.totals_expired));
   }
 
   function renderJobs(jobs) {
@@ -171,12 +344,6 @@ function escapeHtml(value) {
     }).join("");
   }
 
-  function toPercent(value) {
-    if (value === null || value === undefined || Number.isNaN(Number(value))) return null;
-    const n = Number(value);
-    return n <= 1 ? n * 100 : n;
-  }
-
   function chartTime(ts) {
     const date = new Date(Number(ts));
     if (Number.isNaN(date.getTime())) return "";
@@ -190,6 +357,7 @@ function escapeHtml(value) {
     if (!canvas) return;
     if (charts[canvasId]) {
       charts[canvasId].data = config.data;
+      charts[canvasId].options = config.options;
       charts[canvasId].update("none");
     } else {
       charts[canvasId] = new ChartCtor(canvas, config);
@@ -219,16 +387,79 @@ function escapeHtml(value) {
   function renderCharts(history, completedHistory) {
     const points = history && Array.isArray(history.points) ? history.points : [];
     const labels = points.map((p) => chartTime(p.ts));
+
     upsertChart(
-      "chart-jobs-slots",
+      "chart-cpu",
       baseChartConfig(
         labels,
         [
-          { label: "Active jobs", data: points.map((p) => p.activeJobs), borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.2 },
-          { label: "Slots active", data: points.map((p) => p.slotsActive), borderColor: "#15803d", backgroundColor: "#15803d", tension: 0.2 },
-          { label: "Slots effective max", data: points.map((p) => p.slotsEffectiveMax), borderColor: "#7c3aed", backgroundColor: "#7c3aed", tension: 0.2 },
+          {
+            label: "Host load / core %",
+            data: points.map((p) =>
+              p.load1m !== null && p.load1m !== undefined && Number(p.hostCpuCount) > 0
+                ? (Number(p.load1m) / Number(p.hostCpuCount)) * 100
+                : null,
+            ),
+            borderColor: "#2563eb",
+            backgroundColor: "#2563eb",
+            tension: 0.2,
+          },
+          {
+            label: "Container CPU %",
+            data: points.map((p) => pressureToPercent(p.cpuPressure)),
+            borderColor: "#b45309",
+            backgroundColor: "#b45309",
+            tension: 0.2,
+          },
         ],
-        "count",
+        "%",
+      ),
+    );
+
+    upsertChart(
+      "chart-memory",
+      baseChartConfig(
+        labels,
+        [
+          {
+            label: "Host memory %",
+            data: points.map((p) => (p.hostMemUsagePercent === null || p.hostMemUsagePercent === undefined ? null : Number(p.hostMemUsagePercent))),
+            borderColor: "#2563eb",
+            backgroundColor: "#2563eb",
+            tension: 0.2,
+          },
+          {
+            label: "Container memory %",
+            data: points.map((p) => pressureToPercent(p.memoryPressure)),
+            borderColor: "#b45309",
+            backgroundColor: "#b45309",
+            tension: 0.2,
+          },
+          {
+            label: "Throttle 85%",
+            data: points.map(() => 85),
+            borderColor: "#b91c1c",
+            backgroundColor: "transparent",
+            borderDash: [6, 4],
+            pointRadius: 0,
+            fill: false,
+            tension: 0,
+          },
+        ],
+        "%",
+      ),
+    );
+
+    upsertChart(
+      "chart-load",
+      baseChartConfig(
+        labels,
+        [
+          { label: "Load 1m", data: points.map((p) => p.load1m), borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.2 },
+          { label: "Load 5m", data: points.map((p) => p.load5m), borderColor: "#15803d", backgroundColor: "#15803d", tension: 0.2 },
+          { label: "Load 15m", data: points.map((p) => p.load15m), borderColor: "#7c3aed", backgroundColor: "#7c3aed", tension: 0.2 },
+        ],
+        "load",
       ),
     );
 
@@ -242,18 +473,6 @@ function escapeHtml(value) {
           { label: "Errored", data: completedPoints.map((p) => p.errored), borderColor: "#b91c1c", backgroundColor: "rgba(185,28,28,0.12)", tension: 0.2 },
         ],
         "jobs per hour",
-      ),
-    );
-
-    upsertChart(
-      "chart-pressure",
-      baseChartConfig(
-        labels,
-        [
-          { label: "CPU pressure %", data: points.map((p) => toPercent(p.cpuPressure)), borderColor: "#b45309", backgroundColor: "#b45309", tension: 0.2 },
-          { label: "Host memory pressure %", data: points.map((p) => toPercent(p.hostMemUsagePercent)), borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.2 },
-        ],
-        "%",
       ),
     );
   }
@@ -274,7 +493,11 @@ function escapeHtml(value) {
         fetchJson("/api/events?limit=50"),
       ]);
       renderHeader(nowData);
+      renderResources(nowData.snapshot);
       renderCapacity(nowData.snapshot);
+      renderEngine(nowData.snapshot);
+      renderInternals(nowData.snapshot);
+      renderTotals(nowData.snapshot);
       renderJobs(nowData.activeJobs);
       renderThroughput(stats);
       renderCharts(history, completedHistory);
