@@ -26,3 +26,11 @@ without the secret returns only `{ "status": "ok" }` (or 503 while draining).
 returns for authenticated callers; without the secret it returns HTTP 401
 unless `MEDIA_SERVER_PUBLIC_STATUS` is enabled, in which case it returns the
 remaining fields without `jobs` or `runtime`.
+
+`health-legacy.json` and `video-status-legacy.json` mirror an older Cap media
+server build still seen in production on 2026-12-17: both endpoints are
+authenticated and include `mediaEngine`, `ffmpeg`, `system`, `resources`,
+`jobCount`, and `jobs`, but neither includes `runtime` or `videoEncoder`.
+`containerMemoryLimitMB` is `0`, `memoryPressure` is `0`, and `cpuCount` equals
+`hostCpuCount` because the container has no explicit CPU or memory limit. Jobs
+cover both `complete` and `processing` phases.

@@ -81,6 +81,14 @@ export function normalizeSnapshot(health: unknown, video: unknown, ts: number): 
   const runtimeSlotsMax = int(field(videoSlots, "max")) ?? int(field(slots, "max"));
   const runtimeSlotsEffectiveMax =
     int(field(videoSlots, "effectiveMax")) ?? int(field(slots, "effectiveMax"));
+  const rawJobs = field(videoObj, "jobs");
+  const rawJobsCount = Array.isArray(rawJobs) ? rawJobs.length : null;
+  const jobsInMemory =
+    int(field(runtime, "jobsInMemory")) ?? int(field(videoObj, "jobCount")) ?? rawJobsCount;
+  const healthStatus = str(field(healthObj, "status"))?.toLowerCase() ?? null;
+  const draining =
+    boolInt(field(runtime, "draining")) ??
+    (healthStatus === "draining" ? 1 : healthStatus !== null ? 0 : null);
   const hostMemTotalMb = num(field(system, "totalMemoryMB"));
   const hostMemFreeMb = num(field(system, "freeMemoryMB"));
   let hostMemUsagePercent = num(field(system, "memoryUsagePercent"));
@@ -96,7 +104,7 @@ export function normalizeSnapshot(health: unknown, video: unknown, ts: number): 
       int(field(system, "processUptimeSeconds")) ?? int(field(runtime, "processUptimeSeconds")),
     status: normalizeStatus(field(healthObj, "status")),
     active_jobs: int(field(runtime, "activeJobs")) ?? activeVideoProcesses,
-    jobs_in_memory: int(field(runtime, "jobsInMemory")),
+    jobs_in_memory: jobsInMemory,
     slots_active: activeVideoProcesses ?? runtimeSlotsActive,
     slots_max: int(field(videoObj, "maxConcurrentVideoProcesses")) ?? runtimeSlotsMax ?? configuredMax,
     slots_effective_max:
@@ -144,12 +152,13 @@ export function normalizeSnapshot(health: unknown, video: unknown, ts: number): 
     active_subprocesses: int(field(runtime, "activeSubprocesses")),
     background_tasks: int(field(runtime, "backgroundTasks")),
     in_flight_requests: int(field(runtime, "inFlightRequests")),
-    draining: boolInt(field(runtime, "draining")),
+    draining,
     totals_created: int(field(totals, "created")),
     totals_completed: int(field(totals, "completed")),
     totals_errored: int(field(totals, "errored")),
     totals_cancelled: int(field(totals, "cancelled")),
     totals_expired: int(field(totals, "expired")),
+    totals_derived: totals ? 0 : null,
   };
 }
 
@@ -171,7 +180,7 @@ export const NORMALIZER_FIELD_SPECS: NormalizerFieldSpec[] = [
   { field: "process_uptime_s", paths: ["health.system.processUptimeSeconds", "health.runtime.processUptimeSeconds", "video.runtime.processUptimeSeconds"] },
   { field: "status", paths: ["health.status"] },
   { field: "active_jobs", paths: ["health.runtime.activeJobs", "video.runtime.activeJobs", "video.activeVideoProcesses"] },
-  { field: "jobs_in_memory", paths: ["health.runtime.jobsInMemory", "video.runtime.jobsInMemory"] },
+  { field: "jobs_in_memory", paths: ["health.runtime.jobsInMemory", "video.runtime.jobsInMemory", "video.jobCount"], derived: "fallback to video.jobCount or video.jobs length when runtime is absent" },
   { field: "slots_active", paths: ["video.activeVideoProcesses", "health.runtime.slots.video.active", "video.runtime.slots.video.active", "health.runtime.slots.active", "video.runtime.slots.active"] },
   { field: "slots_max", paths: ["video.maxConcurrentVideoProcesses", "health.runtime.slots.video.max", "video.runtime.slots.video.max", "health.runtime.slots.max", "video.runtime.slots.max", "video.resources.configuredMax", "health.system.configuredMax"] },
   { field: "slots_effective_max", paths: ["video.effectiveMaxVideoProcesses", "health.runtime.slots.video.effectiveMax", "video.runtime.slots.video.effectiveMax", "health.runtime.slots.effectiveMax", "video.runtime.slots.effectiveMax", "video.resources.effectiveMax", "health.system.effectiveMax"] },
@@ -214,12 +223,13 @@ export const NORMALIZER_FIELD_SPECS: NormalizerFieldSpec[] = [
   { field: "active_subprocesses", paths: ["health.runtime.activeSubprocesses", "video.runtime.activeSubprocesses"] },
   { field: "background_tasks", paths: ["health.runtime.backgroundTasks", "video.runtime.backgroundTasks"] },
   { field: "in_flight_requests", paths: ["health.runtime.inFlightRequests", "video.runtime.inFlightRequests"] },
-  { field: "draining", paths: ["health.runtime.draining", "video.runtime.draining"] },
-  { field: "totals_created", paths: ["health.runtime.jobTotals.created", "video.runtime.jobTotals.created"] },
-  { field: "totals_completed", paths: ["health.runtime.jobTotals.completed", "video.runtime.jobTotals.completed"] },
-  { field: "totals_errored", paths: ["health.runtime.jobTotals.errored", "video.runtime.jobTotals.errored"] },
-  { field: "totals_cancelled", paths: ["health.runtime.jobTotals.cancelled", "video.runtime.jobTotals.cancelled"] },
-  { field: "totals_expired", paths: ["health.runtime.jobTotals.expired", "video.runtime.jobTotals.expired"] },
+  { field: "draining", paths: ["health.runtime.draining", "video.runtime.draining", "health.status"], derived: "derived from health.status when runtime.draining is absent" },
+  { field: "totals_created", paths: ["health.runtime.jobTotals.created", "video.runtime.jobTotals.created"], derived: "derived from dashboard job history for the current instance when runtime.jobTotals is absent" },
+  { field: "totals_completed", paths: ["health.runtime.jobTotals.completed", "video.runtime.jobTotals.completed"], derived: "derived from dashboard job history for the current instance when runtime.jobTotals is absent" },
+  { field: "totals_errored", paths: ["health.runtime.jobTotals.errored", "video.runtime.jobTotals.errored"], derived: "derived from dashboard job history for the current instance when runtime.jobTotals is absent" },
+  { field: "totals_cancelled", paths: ["health.runtime.jobTotals.cancelled", "video.runtime.jobTotals.cancelled"], derived: "derived from dashboard job history for the current instance when runtime.jobTotals is absent" },
+  { field: "totals_expired", paths: ["health.runtime.jobTotals.expired", "video.runtime.jobTotals.expired"], derived: "derived from dashboard job history for the current instance when runtime.jobTotals is absent" },
+  { field: "totals_derived", paths: [], derived: "1 when totals are derived from dashboard job history because the server did not report jobTotals; 0 when reported by the media server" },
 ];
 
 export interface FieldCoverageEntry {
@@ -252,16 +262,19 @@ export function buildFieldCoverage(
   const healthObj = asObject(health);
   const videoObj = asObject(video);
   return NORMALIZER_FIELD_SPECS.map((spec) => {
-    if (spec.field === "ts") {
-      return {
+    if (spec.paths.length === 0) {
+      const normalizedValue = snapshot ? snapshot[spec.field] : null;
+      const found = snapshot !== null && normalizedValue !== null && normalizedValue !== undefined;
+      const entry: FieldCoverageEntry = {
         field: spec.field,
-        found: snapshot !== null,
-        path: spec.derived ?? null,
-        value: snapshot ? snapshot.ts : null,
+        found,
+        path: found ? (spec.derived ?? null) : null,
+        value: normalizedValue,
         checkedPaths: [],
-        normalized: snapshot ? snapshot.ts : null,
-        derived: spec.derived,
+        normalized: normalizedValue,
       };
+      if (spec.derived) entry.derived = spec.derived;
+      return entry;
     }
     let found = false;
     let matchedPath: string | null = null;

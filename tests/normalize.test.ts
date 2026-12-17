@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import healthFixture from "./fixtures/health.json";
 import videoFixture from "./fixtures/video-status.json";
+import healthLegacyFixture from "./fixtures/health-legacy.json";
+import videoLegacyFixture from "./fixtures/video-status-legacy.json";
 import { normalizeJobs, normalizeSnapshot, terminalPhaseFor } from "../src/normalize";
 
 describe("normalizeSnapshot", () => {
@@ -62,7 +64,95 @@ describe("normalizeSnapshot", () => {
       totals_errored: 1,
       totals_cancelled: 1,
       totals_expired: 2,
+      totals_derived: 0,
     });
+  });
+
+  test("maps legacy media server payloads without runtime or videoEncoder", () => {
+    const snapshot = normalizeSnapshot(healthLegacyFixture, videoLegacyFixture, 654321);
+    expect(snapshot).toMatchObject({
+      ts: 654321,
+      instance_id: "inst-legacy-7f3a",
+      pid: 2451,
+      process_uptime_s: 86400,
+      status: "ok",
+      active_jobs: 1,
+      jobs_in_memory: 2,
+      slots_active: 1,
+      slots_max: 4,
+      slots_effective_max: 4,
+      can_accept: 1,
+      cpu_pressure: 0.04,
+      memory_pressure: 0,
+      host_mem_total_mb: 16384,
+      host_mem_free_mb: 8192,
+      host_mem_usage_percent: 50,
+      load_1m: 0.42,
+      load_5m: 0.37,
+      load_15m: 0.31,
+      host_cpu_count: 12,
+      host_uptime_s: 604800,
+      cpu_count: 12,
+      rss_mb: 186,
+      heap_mb: 94,
+      container_mem_mb: 412,
+      container_mem_working_set_mb: 384,
+      container_mem_cache_mb: 28,
+      container_mem_limit_mb: 0,
+      throttle_reason: null,
+      configured_max: 4,
+      direct_video_active: 0,
+      direct_video_max: 2,
+      probe_active: 1,
+      probe_max: null,
+      probe_workers_running: null,
+      probe_workers_idle: null,
+      probe_workers_waiting: null,
+      audio_active: null,
+      audio_max: null,
+      media_engine_available: 1,
+      media_engine_name: "mediabunny-server",
+      media_engine_version: "node-av",
+      video_encoder_active: null,
+      nvenc_attempts: null,
+      nvenc_fallbacks: null,
+      nvenc_last_fallback: null,
+      active_subprocesses: null,
+      background_tasks: null,
+      in_flight_requests: null,
+      draining: 0,
+      totals_created: null,
+      totals_completed: null,
+      totals_errored: null,
+      totals_cancelled: null,
+      totals_expired: null,
+      totals_derived: null,
+    });
+  });
+
+  test("derives jobs in memory from jobCount or the jobs array and draining from health status", () => {
+    const fromCount = normalizeSnapshot(
+      { status: "draining" },
+      { jobCount: 7, jobs: [{ jobId: "a" }, { jobId: "b" }] },
+      500,
+    );
+    expect(fromCount.jobs_in_memory).toBe(7);
+    expect(fromCount.draining).toBe(1);
+
+    const fromJobsLength = normalizeSnapshot(
+      { status: "ok" },
+      { jobs: [{ jobId: "a" }, { jobId: "b" }, { jobId: "c" }] },
+      501,
+    );
+    expect(fromJobsLength.jobs_in_memory).toBe(3);
+    expect(fromJobsLength.draining).toBe(0);
+
+    const emptyJobs = normalizeSnapshot(
+      { status: "ok" },
+      { jobs: [] },
+      502,
+    );
+    expect(emptyJobs.jobs_in_memory).toBe(0);
   });
 
   test("survives missing or completely invalid payloads", () => {
@@ -86,6 +176,7 @@ describe("normalizeSnapshot", () => {
     expect(snapshot.media_engine_version).toBeNull();
     expect(snapshot.video_encoder_active).toBeNull();
     expect(snapshot.draining).toBeNull();
+    expect(snapshot.totals_derived).toBeNull();
   });
 
   test("parses nested runtime slots per pool", () => {

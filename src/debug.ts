@@ -55,7 +55,26 @@ export function videoMissingDetails(body: unknown, httpStatus: number | null): b
   if (httpStatus === 401) return true;
   const obj = plainObject(body);
   if (!obj) return false;
-  return !("runtime" in obj);
+  return !("runtime" in obj) && !("jobs" in obj);
+}
+
+function isHttpSuccess(httpStatus: number | null): boolean {
+  return httpStatus !== null && httpStatus >= 200 && httpStatus < 300;
+}
+
+function hasRuntime(body: unknown): boolean {
+  const obj = plainObject(body);
+  return obj !== null && "runtime" in obj;
+}
+
+function isHealthDetailed(body: unknown): boolean {
+  const obj = plainObject(body);
+  return obj !== null && !isHealthStatusOnly(obj);
+}
+
+function isVideoDetailed(body: unknown): boolean {
+  const obj = plainObject(body);
+  return obj !== null && ("runtime" in obj || "jobs" in obj);
 }
 
 export interface DebugEndpointSummary {
@@ -175,13 +194,23 @@ export function buildDebugReport(state: PollerState | null, generatedAt = Date.n
   if (isVideoUnauthorized(attemptVideoStatus)) {
     warnings.push("/video/status returned HTTP 401: authenticated: no — check MEDIA_SERVER_WEBHOOK_SECRET");
   } else if (
-    attemptVideoStatus !== null &&
-    attemptVideoStatus >= 200 &&
-    attemptVideoStatus < 300 &&
+    isHttpSuccess(attemptVideoStatus) &&
     videoMissingDetails(attemptVideoBody, attemptVideoStatus)
   ) {
     warnings.push(
-      "/video/status did not include runtime or jobs: authenticated: no — check MEDIA_SERVER_WEBHOOK_SECRET (or MEDIA_SERVER_PUBLIC_STATUS is enabled)",
+      "/video/status did not include runtime or jobs: media server is serving limited public status (MEDIA_SERVER_PUBLIC_STATUS)",
+    );
+  }
+  if (
+    isHttpSuccess(attemptHealthStatus) &&
+    isHttpSuccess(attemptVideoStatus) &&
+    isHealthDetailed(attemptHealthBody) &&
+    isVideoDetailed(attemptVideoBody) &&
+    !hasRuntime(attemptHealthBody) &&
+    !hasRuntime(attemptVideoBody)
+  ) {
+    warnings.push(
+      "Media server does not report runtime/encoder stats (older Cap build): those cards are hidden and values are derived from /health and /video/status where possible",
     );
   }
 

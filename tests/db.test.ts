@@ -71,6 +71,7 @@ function makeSnapshot(ts: number, overrides: Partial<SnapshotRecord> = {}): Snap
     totals_errored: 0,
     totals_cancelled: 0,
     totals_expired: 0,
+    totals_derived: 0,
     ...overrides,
   };
 }
@@ -237,6 +238,7 @@ describe("database storage", () => {
       "background_tasks",
       "in_flight_requests",
       "draining",
+      "totals_derived",
     ]) {
       expect(columns).toContain(column);
     }

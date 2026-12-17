@@ -1,6 +1,13 @@
 import type { Config } from "./config";
 import type { Database, JobRecord, SnapshotRecord } from "./db";
-import { insertEvent, insertSnapshot, markMissingJobsUnknown, pruneOldData, upsertJob } from "./db";
+import {
+  getInstanceJobTotals,
+  insertEvent,
+  insertSnapshot,
+  markMissingJobsUnknown,
+  pruneOldData,
+  upsertJob,
+} from "./db";
 import { normalizeJobs, normalizeSnapshot } from "./normalize";
 
 export interface EndpointCapture {
@@ -250,6 +257,7 @@ function makeUnreachableSnapshot(ts: number): SnapshotRecord {
     totals_errored: null,
     totals_cancelled: null,
     totals_expired: null,
+    totals_derived: null,
   };
 }
 
@@ -350,8 +358,6 @@ export async function pollOnce(options: PollerOptions): Promise<PollOutcome> {
     insertEvent(db, { ts: now, kind: "throttled", detail: snapshot.throttle_reason });
   }
 
-  insertSnapshot(db, snapshot);
-
   const jobs = normalizeJobs(result.video, snapshot.instance_id);
   for (const job of jobs) {
     const existing = db.query("SELECT * FROM jobs WHERE job_id = ?").get(job.job_id) as JobRecord | null;
@@ -387,6 +393,17 @@ export async function pollOnce(options: PollerOptions): Promise<PollOutcome> {
     upsertJob(db, job, now);
   }
 
+  if (snapshot.totals_derived === null && snapshot.instance_id) {
+    const totals = getInstanceJobTotals(db, snapshot.instance_id);
+    snapshot.totals_created = totals.created;
+    snapshot.totals_completed = totals.completed;
+    snapshot.totals_errored = totals.errored;
+    snapshot.totals_cancelled = totals.cancelled;
+    snapshot.totals_expired = totals.expired;
+    snapshot.totals_derived = 1;
+  }
+
+  insertSnapshot(db, snapshot);
   markMissingJobsUnknown(db, 2);
   state.lastSuccessfulPollAt = now;
   maybePrune(db, state, now, config.retentionDays);

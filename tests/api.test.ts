@@ -64,6 +64,7 @@ function snap(ts: number, overrides: Partial<SnapshotRecord> = {}): SnapshotReco
     totals_errored: 0,
     totals_cancelled: 0,
     totals_expired: 0,
+    totals_derived: 0,
     ...overrides,
   };
 }

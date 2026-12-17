@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import healthFixture from "./fixtures/health.json";
 import videoFixture from "./fixtures/video-status.json";
-import { getLatestSnapshot, insertEvent, insertSnapshot, listEvents, openDatabase } from "../src/db";
+import healthLegacyFixture from "./fixtures/health-legacy.json";
+import videoLegacyFixture from "./fixtures/video-status-legacy.json";
+import { getLatestSnapshot, insertEvent, insertSnapshot, listEvents, openDatabase, upsertJob } from "../src/db";
 import { createPoller, createPollerState, pollOnce, type PollerConfig } from "../src/poller";
 
 const config: PollerConfig = {
@@ -69,9 +71,53 @@ describe("pollOnce", () => {
     expect(snapshot?.media_engine_available).toBe(1);
     expect(snapshot?.video_encoder_active).toBe("nvenc");
     expect(snapshot?.active_subprocesses).toBe(2);
+    expect(snapshot?.totals_created).toBe(12);
+    expect(snapshot?.totals_completed).toBe(8);
+    expect(snapshot?.totals_derived).toBe(0);
     const jobs = db.query("SELECT * FROM jobs ORDER BY job_id").all() as any[];
     expect(jobs.map((j) => j.job_id)).toEqual(["job-1", "job-2"]);
     expect(jobs[0].last_seen).toBe(1_700_000_100_000);
+  });
+
+  test("derives counts for legacy payloads and job totals from dashboard history", async () => {
+    const db = openDatabase(":memory:");
+    const state = createPollerState();
+    upsertJob(
+      db,
+      { job_id: "legacy-old-error", instance_id: "inst-legacy-7f3a", phase: "error", updated_at: 900 },
+      900,
+    );
+    upsertJob(
+      db,
+      { job_id: "legacy-old-cancelled", instance_id: "inst-legacy-7f3a", phase: "cancelled", updated_at: 900 },
+      900,
+    );
+    upsertJob(
+      db,
+      { job_id: "legacy-old-unknown", instance_id: "inst-legacy-7f3a", phase: "processing", final_phase: "unknown", updated_at: 900 },
+      900,
+    );
+    upsertJob(
+      db,
+      { job_id: "other-instance-complete", instance_id: "inst-other", phase: "complete", updated_at: 900 },
+      900,
+    );
+    const fetchImpl = (async (input: string | URL | Request) => {
+      return Response.json(String(input).endsWith("/health") ? healthLegacyFixture : videoLegacyFixture);
+    }) as typeof fetch;
+    const outcome = await pollOnce({ db, config, fetchImpl, now: () => 1_700_000_200_000, state });
+    expect(outcome.ok).toBe(true);
+
+    const snapshot = getLatestSnapshot(db);
+    expect(snapshot?.jobs_in_memory).toBe(2);
+    expect(snapshot?.draining).toBe(0);
+    expect(snapshot?.totals_created).toBe(5);
+    expect(snapshot?.totals_completed).toBe(1);
+    expect(snapshot?.totals_errored).toBe(1);
+    expect(snapshot?.totals_cancelled).toBe(1);
+    expect(snapshot?.totals_expired).toBe(1);
+    expect(snapshot?.totals_derived).toBe(1);
+    expect(state.lastSuccessfulPoll?.snapshot.totals_derived).toBe(1);
   });
 
   test("records unreachable once, then recovered on success", async () => {
@@ -266,6 +312,7 @@ describe("pollOnce", () => {
       totals_errored: null,
       totals_cancelled: null,
       totals_expired: null,
+      totals_derived: null,
     });
     insertEvent(db, { ts: 1, kind: "restart", detail: "old" });
     await pollOnce({ db, config, fetchImpl: makeFetch(), now: () => now, state });

@@ -60,6 +60,7 @@ export interface SnapshotRecord {
   totals_errored: number | null;
   totals_cancelled: number | null;
   totals_expired: number | null;
+  totals_derived: number | null;
 }
 
 const SNAPSHOT_COLUMNS = [
@@ -118,6 +119,7 @@ const SNAPSHOT_COLUMNS = [
   "totals_errored",
   "totals_cancelled",
   "totals_expired",
+  "totals_derived",
 ] as const satisfies readonly (keyof SnapshotRecord)[];
 
 export interface JobRecord {
@@ -179,7 +181,7 @@ CREATE TABLE IF NOT EXISTS snapshots (
   video_encoder_active TEXT, nvenc_attempts INTEGER, nvenc_fallbacks INTEGER, nvenc_last_fallback INTEGER,
   active_subprocesses INTEGER, background_tasks INTEGER, in_flight_requests INTEGER, draining INTEGER,
   totals_created INTEGER, totals_completed INTEGER, totals_errored INTEGER,
-  totals_cancelled INTEGER, totals_expired INTEGER
+  totals_cancelled INTEGER, totals_expired INTEGER, totals_derived INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS jobs (
@@ -250,6 +252,7 @@ const ADDED_SNAPSHOT_COLUMNS: [string, string][] = [
   ["background_tasks", "INTEGER"],
   ["in_flight_requests", "INTEGER"],
   ["draining", "INTEGER"],
+  ["totals_derived", "INTEGER"],
 ];
 
 export function openDatabase(path: string): Database {
@@ -286,6 +289,39 @@ export function getSnapshotsBetween(db: Database, fromTs: number, toTs: number):
 }
 
 export const TERMINAL_PHASES = new Set(["complete", "error", "cancelled"]);
+
+export interface InstanceJobTotals {
+  created: number;
+  completed: number;
+  errored: number;
+  cancelled: number;
+  expired: number;
+}
+
+/**
+ * Job totals observed by this dashboard for one media server instance.
+ * Used when the media server does not report runtime.jobTotals itself.
+ */
+export function getInstanceJobTotals(db: Database, instanceId: string): InstanceJobTotals {
+  const row = db
+    .query(
+      `SELECT
+        COUNT(*) AS created,
+        COALESCE(SUM(CASE WHEN final_phase = 'complete' THEN 1 ELSE 0 END), 0) AS completed,
+        COALESCE(SUM(CASE WHEN final_phase = 'error' THEN 1 ELSE 0 END), 0) AS errored,
+        COALESCE(SUM(CASE WHEN final_phase = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelled,
+        COALESCE(SUM(CASE WHEN final_phase = 'unknown' THEN 1 ELSE 0 END), 0) AS expired
+      FROM jobs WHERE instance_id = ?`,
+    )
+    .get(instanceId) as InstanceJobTotals;
+  return {
+    created: Number(row.created),
+    completed: Number(row.completed),
+    errored: Number(row.errored),
+    cancelled: Number(row.cancelled),
+    expired: Number(row.expired),
+  };
+}
 
 export function upsertJob(db: Database, job: JobUpsertInput, now: number): void {
   const existing = db.query("SELECT * FROM jobs WHERE job_id = ?").get(job.job_id) as JobRecord | null;

@@ -1,0 +1,36 @@
+{
+  "status": "ok",
+  "mediaEngine": {
+    "available": true,
+    "name": "mediabunny-server",
+    "version": "node-av"
+  },
+  "ffmpeg": {
+    "available": true,
+    "version": "node-av"
+  },
+  "system": {
+    "cpuCount": 12,
+    "hostCpuCount": 12,
+    "loadAvg1m": 0.42,
+    "loadAvg5m": 0.37,
+    "loadAvg15m": 0.31,
+    "cpuPressure": 0.04,
+    "processRssMB": 186,
+    "processHeapMB": 94,
+    "processRssLimitMB": 0,
+    "containerMemoryUsageMB": 412,
+    "containerMemoryWorkingSetMB": 384,
+    "containerMemoryReclaimableCacheMB": 28,
+    "containerMemoryLimitMB": 0,
+    "memoryPressure": 0,
+    "configuredMax": 4,
+    "effectiveMax": 4,
+    "throttleReason": null,
+    "processUptimeSeconds": 86400,
+    "totalMemoryMB": 16384,
+    "freeMemoryMB": 8192,
+    "memoryUsagePercent": 50,
+    "uptimeSeconds": 604800
+  }
+}

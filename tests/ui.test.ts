@@ -62,6 +62,7 @@ function makeApp() {
     totals_errored: 0,
     totals_cancelled: 0,
     totals_expired: 0,
+    totals_derived: 0,
   });
   return createApp({ db, now: () => NOW });
 }

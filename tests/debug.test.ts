@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import healthFixture from "./fixtures/health.json";
 import videoFixture from "./fixtures/video-status.json";
+import healthLegacyFixture from "./fixtures/health-legacy.json";
+import videoLegacyFixture from "./fixtures/video-status-legacy.json";
 import { createApp } from "../src/app";
 import { NORMALIZER_FIELD_SPECS } from "../src/normalize";
 import { createPollerState, pollOnce, type PollerConfig } from "../src/poller";
@@ -103,6 +105,70 @@ describe("GET /api/debug", () => {
       normalized: 1,
     });
     expect(coverage.ts).toMatchObject({ found: true, normalized: NOW });
+  });
+
+  test("reports an older Cap build as authenticated and warns about missing runtime stats", async () => {
+    const db = openDatabase(":memory:");
+    const state = createPollerState();
+    const outcome = await pollOnce({
+      db,
+      config,
+      fetchImpl: fixtureFetch(healthLegacyFixture, videoLegacyFixture),
+      now: () => NOW,
+      state,
+    });
+    expect(outcome.ok).toBe(true);
+
+    const app = createApp({ db, now: () => NOW, getPollerState: () => state });
+    const report = await (await app.request("/api/debug")).json();
+
+    expect(report.authenticated).toEqual({ health: true, video: true });
+    expect(report.health).toMatchObject({ httpStatus: 200, statusOnly: false, authenticated: true });
+    expect(report.video).toMatchObject({ httpStatus: 200, unauthorized: false, authenticated: true });
+    expect(report.lastAttempt.video.missingRuntime).toBe(false);
+    expect(report.warnings).toHaveLength(1);
+    expect(report.warnings[0]).toContain("older Cap build");
+    expect(report.warnings[0]).toContain("does not report runtime/encoder stats");
+    expect(report.warnings.some((warning: string) => warning.includes("authenticated: no"))).toBe(false);
+
+    expect(report.snapshot).toMatchObject({
+      instance_id: "inst-legacy-7f3a",
+      jobs_in_memory: 2,
+      draining: 0,
+      totals_created: 2,
+      totals_completed: 1,
+      totals_errored: 0,
+      totals_cancelled: 0,
+      totals_expired: 0,
+      totals_derived: 1,
+      container_mem_limit_mb: 0,
+      memory_pressure: 0,
+      audio_max: null,
+      video_encoder_active: null,
+      active_subprocesses: null,
+    });
+
+    const coverage = indexCoverage(report.fieldCoverage);
+    expect(coverage.jobs_in_memory).toMatchObject({
+      found: true,
+      path: "video.jobCount",
+      value: 2,
+      normalized: 2,
+    });
+    expect(coverage.draining).toMatchObject({
+      found: true,
+      path: "health.status",
+      value: "ok",
+      normalized: 0,
+    });
+    expect(coverage.totals_created).toMatchObject({
+      found: false,
+      path: null,
+      normalized: 2,
+    });
+    expect(coverage.totals_derived).toMatchObject({ found: true, normalized: 1 });
+    expect(coverage.audio_max).toMatchObject({ found: false, normalized: null });
+    expect(report.coverageSummary.missing).toBeGreaterThan(0);
   });
 
   test("scrubs sensitive-looking keys from raw payloads, attempts, and coverage", async () => {

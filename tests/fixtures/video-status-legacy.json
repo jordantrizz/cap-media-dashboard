@@ -1,0 +1,52 @@
+{
+  "instanceId": "inst-legacy-7f3a",
+  "pid": 2451,
+  "activeVideoProcesses": 1,
+  "maxConcurrentVideoProcesses": 4,
+  "effectiveMaxVideoProcesses": 4,
+  "maxConcurrentDirectVideoProcesses": 2,
+  "activeDirectVideoProcesses": 0,
+  "activeProbeProcesses": 1,
+  "canAcceptNewVideoProcess": true,
+  "canAcceptNewProbeProcess": true,
+  "resources": {
+    "cpuCount": 12,
+    "hostCpuCount": 12,
+    "loadAvg1m": 0.42,
+    "cpuPressure": 0.04,
+    "processRssMB": 186,
+    "processHeapMB": 94,
+    "processRssLimitMB": 0,
+    "containerMemoryUsageMB": 412,
+    "containerMemoryWorkingSetMB": 384,
+    "containerMemoryReclaimableCacheMB": 28,
+    "containerMemoryLimitMB": 0,
+    "memoryPressure": 0,
+    "configuredMax": 4,
+    "effectiveMax": 4,
+    "throttleReason": null
+  },
+  "jobCount": 2,
+  "jobs": [
+    {
+      "jobId": "legacy-job-complete",
+      "videoId": "vid-legacy-1",
+      "phase": "complete",
+      "progress": 100,
+      "createdAt": 1797465600000,
+      "updatedAt": 1797465660000,
+      "ageMinutes": 15,
+      "stalenessMinutes": 9
+    },
+    {
+      "jobId": "legacy-job-processing",
+      "videoId": "vid-legacy-2",
+      "phase": "processing",
+      "progress": 37.5,
+      "createdAt": 1797466500000,
+      "updatedAt": 1797466505000,
+      "ageMinutes": 2,
+      "stalenessMinutes": 0
+    }
+  ]
+}
