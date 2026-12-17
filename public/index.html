@@ -74,10 +74,10 @@
             </div>
             <div class="bar" role="img" aria-label="Container CPU usage">
               <div class="bar-fill" id="container-cpu-bar"></div>
-              <span class="bar-tick" style="left:80%" title="Throttle 80%"></span>
-              <span class="bar-tick reject" style="left:95%" title="Reject 95%"></span>
+              <span class="bar-tick" id="container-cpu-throttle-tick" style="left:80%" title="Throttle 80%"></span>
+              <span class="bar-tick reject" id="container-cpu-reject-tick" style="left:95%" title="Reject 95%"></span>
             </div>
-            <div class="bar-labels"><span>0%</span><span>80% throttle</span><span>95% reject</span></div>
+            <div class="bar-labels"><span id="container-cpu-label-start">0%</span><span id="container-cpu-label-mid">80% throttle</span><span id="container-cpu-label-end">95% reject</span></div>
             <p class="muted">CPU limit: <span id="container-cpu-limit" class="not-reported">not reported</span></p>
           </div>
           <div class="bar-block">
@@ -87,10 +87,10 @@
             </div>
             <div class="bar" role="img" aria-label="Container memory usage">
               <div class="bar-fill" id="container-memory-bar"></div>
-              <span class="bar-tick" style="left:85%" title="Throttle 85%"></span>
-              <span class="bar-tick reject" style="left:90%" title="Reject 90%"></span>
+              <span class="bar-tick" id="container-memory-throttle-tick" style="left:85%" title="Throttle 85%"></span>
+              <span class="bar-tick reject" id="container-memory-reject-tick" style="left:90%" title="Reject 90%"></span>
             </div>
-            <div class="bar-labels"><span>0%</span><span>85% throttle</span><span>90% reject</span></div>
+            <div class="bar-labels"><span id="container-memory-label-start">0%</span><span id="container-memory-label-mid">85% throttle</span><span id="container-memory-label-end">90% reject</span></div>
             <p class="muted not-reported" id="container-memory-detail">not reported</p>
             <p class="muted">Cache: <span id="container-memory-cache" class="not-reported">not reported</span> · RSS: <span id="container-rss" class="not-reported">not reported</span> · Heap: <span id="container-heap" class="not-reported">not reported</span></p>
           </div>
@@ -98,77 +98,81 @@
       </div>
     </section>
 
-    <section aria-labelledby="capacity-heading">
+    <section aria-labelledby="capacity-heading" id="capacity-section">
       <h2 id="capacity-heading">Capacity</h2>
       <div class="card-grid">
-        <article class="card">
+        <article class="card" id="card-video-slots">
           <h3>Video slots</h3>
           <p class="metric"><span id="slots-active" class="not-reported">not reported</span> / <span id="slots-effective-max" class="not-reported">not reported</span></p>
           <p class="muted">configured max: <span id="slots-configured-max" class="not-reported">not reported</span></p>
           <p class="muted">throttle: <span id="throttle-reason" class="not-reported">not reported</span></p>
         </article>
-        <article class="card">
+        <article class="card" id="card-direct-video">
           <h3>Direct video</h3>
           <p class="metric"><span id="direct-video-active" class="not-reported">not reported</span> / <span id="direct-video-max" class="not-reported">not reported</span></p>
           <p class="muted">active / max</p>
         </article>
-        <article class="card">
+        <article class="card" id="card-probe">
           <h3>Probe</h3>
-          <p class="metric"><span id="probe-active" class="not-reported">not reported</span> / <span id="probe-max" class="not-reported">not reported</span></p>
-          <p class="muted">probe workers: <span id="probe-workers" class="not-reported">not reported</span></p>
+          <p class="metric"><span id="probe-active" class="not-reported">not reported</span><span id="probe-max-part"> / <span id="probe-max" class="not-reported">not reported</span></span></p>
+          <p class="muted" id="probe-workers-line">probe workers: <span id="probe-workers" class="not-reported">not reported</span></p>
         </article>
-        <article class="card">
+        <article class="card" id="card-audio">
           <h3>Audio</h3>
           <p class="metric"><span id="audio-active" class="not-reported">not reported</span> / <span id="audio-max" class="not-reported">not reported</span></p>
           <p class="muted">active / max</p>
         </article>
       </div>
+      <p class="muted hidden" id="capacity-note">Not reported by this media server version (upgrade Cap for runtime stats)</p>
     </section>
 
-    <section aria-labelledby="engine-heading">
+    <section aria-labelledby="engine-heading" id="engine-section">
       <h2 id="engine-heading">Engine</h2>
       <div class="card-grid">
-        <article class="card">
+        <article class="card" id="card-media-engine">
           <h3>Media engine</h3>
           <p class="metric small not-reported" id="engine-available">not reported</p>
           <p class="muted"><span id="engine-name" class="not-reported">not reported</span> · version <span id="engine-version" class="not-reported">not reported</span></p>
         </article>
-        <article class="card">
+        <article class="card" id="card-video-encoder">
           <h3>Video encoder</h3>
           <p class="metric small not-reported" id="video-encoder">not reported</p>
           <p class="muted not-reported" id="nvenc-stats">not reported</p>
         </article>
       </div>
+      <p class="muted hidden" id="engine-note">Not reported by this media server version (upgrade Cap for runtime stats)</p>
     </section>
 
-    <section aria-labelledby="internals-heading">
+    <section aria-labelledby="internals-heading" id="internals-section">
       <h2 id="internals-heading">Server internals</h2>
       <div class="card-grid">
-        <article class="card">
+        <article class="card" id="card-active-subprocesses">
           <h3>Active subprocesses</h3>
           <p class="metric not-reported" id="active-subprocesses">not reported</p>
         </article>
-        <article class="card">
+        <article class="card" id="card-background-tasks">
           <h3>Background tasks</h3>
           <p class="metric not-reported" id="background-tasks">not reported</p>
         </article>
-        <article class="card">
+        <article class="card" id="card-in-flight-requests">
           <h3>In-flight requests</h3>
           <p class="metric not-reported" id="in-flight-requests">not reported</p>
         </article>
-        <article class="card">
+        <article class="card" id="card-jobs-in-memory">
           <h3>Jobs in memory</h3>
           <p class="metric not-reported" id="jobs-in-memory">not reported</p>
         </article>
-        <article class="card">
+        <article class="card" id="card-draining">
           <h3>Draining</h3>
           <p class="metric small not-reported" id="draining-flag">not reported</p>
         </article>
       </div>
+      <p class="muted hidden" id="internals-note">Not reported by this media server version (upgrade Cap for runtime stats)</p>
     </section>
 
-    <section aria-labelledby="totals-heading">
+    <section aria-labelledby="totals-heading" id="totals-section">
       <h2 id="totals-heading">Job totals since last restart</h2>
+      <p class="muted hidden" id="totals-source">seen by dashboard — media server did not report jobTotals</p>
       <div class="card-grid">
         <article class="card">
           <h3>Created</h3>

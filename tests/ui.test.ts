@@ -1,8 +1,112 @@
 import { describe, expect, test } from "bun:test";
 import { createApp } from "../src/app";
 import { insertSnapshot, openDatabase } from "../src/db";
+import { createPollerState, pollOnce, type PollerConfig } from "../src/poller";
+import healthFixture from "./fixtures/health.json";
+import videoFixture from "./fixtures/video-status.json";
+import healthLegacyFixture from "./fixtures/health-legacy.json";
+import videoLegacyFixture from "./fixtures/video-status-legacy.json";
 
 const NOW = new Date("2026-12-16T12:00:00Z").getTime();
+
+const legacyConfig: PollerConfig = {
+  mediaServerUrl: "http://media.test:3456",
+  mediaServerSecret: "test-secret-value",
+  retentionDays: 14,
+  pollIntervalSeconds: 5,
+};
+
+function fixtureFetch(health: unknown, video: unknown): typeof fetch {
+  return (async (input: string | URL | Request) => {
+    return Response.json(String(input).endsWith("/health") ? health : video);
+  }) as typeof fetch;
+}
+
+async function dashboardResponses(app: ReturnType<typeof createApp>): Promise<Record<string, unknown>> {
+  const paths = [
+    "/api/now",
+    "/api/stats?range=1h",
+    "/api/history?range=1h",
+    "/api/history?range=7d",
+    "/api/events?limit=50",
+  ];
+  const entries = await Promise.all(
+    paths.map(async (path) => [path, await (await app.request(path)).json()] as const),
+  );
+  return Object.fromEntries(entries);
+}
+
+async function renderDashboard(
+  jsText: string,
+  responses: Record<string, unknown>,
+): Promise<Map<string, any>> {
+  const elements = new Map<string, any>();
+  const makeElement = (id: string) => {
+    const classes = new Set<string>();
+    return {
+      id,
+      textContent: "",
+      innerHTML: "",
+      style: {},
+      className: "",
+      classList: {
+        add: (...names: string[]) => names.forEach((name) => classes.add(name)),
+        remove: (...names: string[]) => names.forEach((name) => classes.delete(name)),
+        toggle: (name: string, force?: boolean) => {
+          if (force === undefined) {
+            if (classes.has(name)) classes.delete(name);
+            else classes.add(name);
+          } else if (force) {
+            classes.add(name);
+          } else {
+            classes.delete(name);
+          }
+        },
+        contains: (name: string) => classes.has(name),
+      },
+    };
+  };
+  const getElement = (id: string) => {
+    if (!elements.has(id)) elements.set(id, makeElement(id));
+    return elements.get(id);
+  };
+  let onReady: (() => void) | null = null;
+  const g = globalThis as any;
+  const previousDocument = g.document;
+  const previousWindow = g.window;
+  const previousFetch = globalThis.fetch;
+  const previousSetInterval = globalThis.setInterval;
+  g.document = {
+    getElementById: getElement,
+    addEventListener: (type: string, handler: () => void) => {
+      if (type === "DOMContentLoaded") onReady = handler;
+    },
+  };
+  g.window = {};
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (!(url in responses)) throw new Error(`unexpected fetch ${url}`);
+    return { ok: true, json: async () => responses[url] };
+  }) as unknown as typeof fetch;
+  globalThis.setInterval = (() => 0) as unknown as typeof setInterval;
+  try {
+    new Function(jsText)();
+    if (onReady) (onReady as () => void)();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } finally {
+    if (previousDocument === undefined) delete g.document;
+    else g.document = previousDocument;
+    if (previousWindow === undefined) delete g.window;
+    else g.window = previousWindow;
+    globalThis.fetch = previousFetch;
+    globalThis.setInterval = previousSetInterval;
+  }
+  return elements;
+}
+
+function isHidden(elements: Map<string, any>, id: string): boolean {
+  return Boolean(elements.get(id)?.classList.contains("hidden"));
+}
 
 function makeApp() {
   const db = openDatabase(":memory:");
@@ -92,12 +196,30 @@ describe("dashboard UI", () => {
       "container-cpu-percent",
       "container-cpu-bar",
       "container-cpu-limit",
+      "container-cpu-throttle-tick",
+      "container-cpu-reject-tick",
+      "container-cpu-label-start",
+      "container-cpu-label-mid",
+      "container-cpu-label-end",
       "container-memory-percent",
       "container-memory-bar",
       "container-memory-detail",
+      "container-memory-throttle-tick",
+      "container-memory-reject-tick",
+      "container-memory-label-start",
+      "container-memory-label-mid",
+      "container-memory-label-end",
       "container-memory-cache",
       "container-rss",
       "container-heap",
+      "capacity-section",
+      "card-video-slots",
+      "card-direct-video",
+      "card-probe",
+      "probe-max-part",
+      "probe-workers-line",
+      "card-audio",
+      "capacity-note",
       "slots-active",
       "slots-effective-max",
       "slots-configured-max",
@@ -109,16 +231,29 @@ describe("dashboard UI", () => {
       "probe-workers",
       "audio-active",
       "audio-max",
+      "engine-section",
+      "card-media-engine",
+      "card-video-encoder",
+      "engine-note",
       "engine-available",
       "engine-name",
       "engine-version",
       "video-encoder",
       "nvenc-stats",
+      "internals-section",
+      "card-active-subprocesses",
+      "card-background-tasks",
+      "card-in-flight-requests",
+      "card-jobs-in-memory",
+      "card-draining",
+      "internals-note",
       "active-subprocesses",
       "background-tasks",
       "in-flight-requests",
       "jobs-in-memory",
       "draining-flag",
+      "totals-section",
+      "totals-source",
       "totals-created",
       "totals-completed",
       "totals-errored",
@@ -148,6 +283,8 @@ describe("dashboard UI", () => {
     expect(html).toContain("cap-media-server container (cgroup)");
     expect(html).toContain("Job totals since last restart");
     expect(html).toContain("Server internals");
+    expect(html).toContain("seen by dashboard");
+    expect(html).toContain("Not reported by this media server version (upgrade Cap for runtime stats)");
     expect(html).toContain('title="Throttle 80%"');
     expect(html).toContain('title="Reject 95%"');
     expect(html).toContain('title="Throttle 85%"');
@@ -250,6 +387,112 @@ describe("dashboard UI", () => {
     expect(jsText).toContain("Array.isArray(history.points)");
     expect(jsText).toContain("Array.isArray(completedHistory.points)");
     expect(jsText).toContain("escapeHtml(event.detail)");
+  });
+
+  test("renders legacy payloads by hiding absent cards, deriving values, and dropping unset limits", async () => {
+    const db = openDatabase(":memory:");
+    const state = createPollerState();
+    await pollOnce({
+      db,
+      config: legacyConfig,
+      fetchImpl: fixtureFetch(healthLegacyFixture, videoLegacyFixture),
+      now: () => NOW,
+      state,
+    });
+    const app = createApp({ db, now: () => NOW, getPollerState: () => state });
+    const jsText = await (await app.request("/assets/app.js")).text();
+    const elements = await renderDashboard(jsText, await dashboardResponses(app));
+
+    expect(isHidden(elements, "capacity-section")).toBe(false);
+    expect(isHidden(elements, "card-probe")).toBe(false);
+    expect(isHidden(elements, "probe-max-part")).toBe(true);
+    expect(isHidden(elements, "probe-workers-line")).toBe(true);
+    expect(elements.get("probe-active").textContent).toBe("1");
+    expect(isHidden(elements, "card-audio")).toBe(true);
+    expect(isHidden(elements, "capacity-note")).toBe(false);
+
+    expect(isHidden(elements, "card-media-engine")).toBe(false);
+    expect(isHidden(elements, "card-video-encoder")).toBe(true);
+    expect(isHidden(elements, "engine-note")).toBe(false);
+
+    expect(isHidden(elements, "card-active-subprocesses")).toBe(true);
+    expect(isHidden(elements, "card-background-tasks")).toBe(true);
+    expect(isHidden(elements, "card-in-flight-requests")).toBe(true);
+    expect(isHidden(elements, "card-jobs-in-memory")).toBe(false);
+    expect(elements.get("jobs-in-memory").textContent).toBe("2");
+    expect(isHidden(elements, "card-draining")).toBe(false);
+    expect(elements.get("draining-flag").textContent).toBe("not draining");
+    expect(isHidden(elements, "internals-note")).toBe(false);
+
+    expect(elements.get("totals-created").textContent).toBe("2");
+    expect(elements.get("totals-completed").textContent).toBe("1");
+    expect(elements.get("totals-errored").textContent).toBe("0");
+    expect(elements.get("totals-cancelled").textContent).toBe("0");
+    expect(elements.get("totals-expired").textContent).toBe("0");
+    expect(isHidden(elements, "totals-source")).toBe(false);
+
+    expect(elements.get("container-memory-detail").textContent).toContain("no limit set");
+    expect(elements.get("container-memory-detail").textContent).toContain("384 MB");
+    expect(elements.get("container-memory-percent").textContent).toBe("2.3%");
+    expect(elements.get("container-memory-label-mid").textContent).toBe("of host memory");
+    expect(isHidden(elements, "container-memory-throttle-tick")).toBe(true);
+    expect(isHidden(elements, "container-memory-reject-tick")).toBe(true);
+
+    expect(elements.get("container-cpu-limit").textContent).toBe("no CPU limit, 12 host cores");
+    expect(elements.get("container-cpu-label-mid").textContent).toBe("of host CPU");
+    expect(isHidden(elements, "container-cpu-throttle-tick")).toBe(true);
+    expect(isHidden(elements, "container-cpu-reject-tick")).toBe(true);
+  });
+
+  test("renders full main-branch payloads with all cards, ticks, and reported totals", async () => {
+    const db = openDatabase(":memory:");
+    const state = createPollerState();
+    await pollOnce({
+      db,
+      config: legacyConfig,
+      fetchImpl: fixtureFetch(healthFixture, videoFixture),
+      now: () => NOW,
+      state,
+    });
+    const app = createApp({ db, now: () => NOW, getPollerState: () => state });
+    const jsText = await (await app.request("/assets/app.js")).text();
+    const elements = await renderDashboard(jsText, await dashboardResponses(app));
+
+    for (const id of [
+      "capacity-section",
+      "card-probe",
+      "card-audio",
+      "card-media-engine",
+      "card-video-encoder",
+      "internals-section",
+      "card-active-subprocesses",
+      "card-background-tasks",
+      "card-in-flight-requests",
+      "card-jobs-in-memory",
+      "card-draining",
+      "probe-max-part",
+      "probe-workers-line",
+      "container-memory-throttle-tick",
+      "container-memory-reject-tick",
+      "container-cpu-throttle-tick",
+      "container-cpu-reject-tick",
+    ]) {
+      expect(isHidden(elements, id)).toBe(false);
+    }
+    for (const id of [
+      "capacity-note",
+      "engine-note",
+      "internals-note",
+      "totals-source",
+    ]) {
+      expect(isHidden(elements, id)).toBe(true);
+    }
+    expect(elements.get("container-memory-label-mid").textContent).toBe("85% throttle");
+    expect(elements.get("container-memory-detail").textContent).toContain("limit");
+    expect(elements.get("container-memory-detail").textContent).not.toContain("no limit set");
+    expect(elements.get("container-cpu-limit").textContent).toBe("8 CPUs");
+    expect(elements.get("totals-created").textContent).toBe("12");
+    expect(elements.get("totals-completed").textContent).toBe("8");
   });
 
   test("index response does not include placeholder secret values", async () => {
