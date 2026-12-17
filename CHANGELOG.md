@@ -25,6 +25,10 @@ All notable changes to this project are documented in this file. The format is b
 
 - Import tracking feature: the Import progress panel and form, `PUT /api/import`, import settings helpers, ETA fields in `/api/stats`, and `IMPORT_TOTAL` configuration, environment, and Compose plumbing. The unused `settings` table remains in existing databases for compatibility.
 
+### Fixed
+
+- Support older Cap media server builds without `runtime` or `videoEncoder`: `/api/debug` keeps them authenticated and warns about the older build instead of reporting an auth failure, derives jobs in memory, draining, and dashboard-seen job totals, hides cards for unreported runtime stats, and labels unset container CPU/memory limits instead of treating them as zero.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
